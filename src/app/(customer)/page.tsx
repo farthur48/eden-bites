@@ -75,7 +75,6 @@ export default async function HomePage() {
               showControls={false}
               compactCards
               cardVariant="grid"
-              linkToDetail
             />
           ) : (
             <EmptyState

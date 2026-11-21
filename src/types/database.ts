@@ -186,6 +186,9 @@ export type Database = {
           notify_dashboard: boolean;
           notify_whatsapp: boolean;
           logo_url: string | null;
+          promo_enabled: boolean;
+          promo_code: string | null;
+          promo_discount_percent: number;
           updated_at: string;
         };
         Insert: {
@@ -202,6 +205,9 @@ export type Database = {
           notify_dashboard?: boolean;
           notify_whatsapp?: boolean;
           logo_url?: string | null;
+          promo_enabled?: boolean;
+          promo_code?: string | null;
+          promo_discount_percent?: number;
           updated_at?: string;
         };
         Update: {
@@ -218,6 +224,9 @@ export type Database = {
           notify_dashboard?: boolean;
           notify_whatsapp?: boolean;
           logo_url?: string | null;
+          promo_enabled?: boolean;
+          promo_code?: string | null;
+          promo_discount_percent?: number;
           updated_at?: string;
         };
         Relationships: [];
@@ -239,6 +248,8 @@ export type Database = {
           payment_method: "cash_on_delivery" | "cash_on_pickup" | "momo_on_delivery" | "momo_on_pickup";
           payment_status: "pending" | "paid" | "failed" | "cancelled";
           subtotal_pesewas: number;
+          discount_pesewas: number;
+          promo_code: string | null;
           delivery_fee_pesewas: number;
           delivery_fee_status: "pending" | "confirmed" | "not_required";
           total_pesewas: number;
@@ -263,6 +274,8 @@ export type Database = {
           payment_method: "cash_on_delivery" | "cash_on_pickup" | "momo_on_delivery" | "momo_on_pickup";
           payment_status?: "pending" | "paid" | "failed" | "cancelled";
           subtotal_pesewas: number;
+          discount_pesewas?: number;
+          promo_code?: string | null;
           delivery_fee_pesewas?: number;
           delivery_fee_status?: "pending" | "confirmed" | "not_required";
           total_pesewas: number;
@@ -287,6 +300,8 @@ export type Database = {
           payment_method?: "cash_on_delivery" | "cash_on_pickup" | "momo_on_delivery" | "momo_on_pickup";
           payment_status?: "pending" | "paid" | "failed" | "cancelled";
           subtotal_pesewas?: number;
+          discount_pesewas?: number;
+          promo_code?: string | null;
           delivery_fee_pesewas?: number;
           delivery_fee_status?: "pending" | "confirmed" | "not_required";
           total_pesewas?: number;

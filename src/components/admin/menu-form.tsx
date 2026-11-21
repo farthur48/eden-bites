@@ -72,7 +72,7 @@ export function MenuForm({ product }: { product?: MenuEditorProduct }) {
     saveMenuProductAction,
     initialState,
   );
-  const [imageUrl, setImageUrl] = useState(product?.image_url ?? "");
+  const [imageUrl] = useState(product?.image_url ?? "");
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const [groups, setGroups] = useState<EditorGroup[]>(() =>
     product && product.groups.length > 0

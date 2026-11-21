@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { Container } from "@/components/layout/container";
-import { HomeSearchBar } from "@/components/home/home-search-bar";
 import { MenuPageExperience } from "@/components/menu/menu-page-experience";
 import { getMenuProducts } from "@/lib/menu/catalog";
 import { getStoreAvailability } from "@/lib/store/availability";
@@ -34,7 +33,7 @@ export default async function MenuPage({
 
   return (
     <div className="bg-white">
-      <section className="pb-2 pt-3">
+      <section className="pb-[calc(5rem+env(safe-area-inset-bottom))] pt-3 lg:pb-8">
         <Container>
           <MenuPageExperience
             key={`${params.q ?? ""}|${params.category ?? ""}`}

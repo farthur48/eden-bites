@@ -345,8 +345,11 @@ async function markFailed(row: NotificationRow, message: string, provider: strin
 
 function buildPayload(confirmation: OrderConfirmation, event: OrderEvent) {
   const lines = confirmation.items.map((item) => {
-    const extras = item.options.length > 0 ? " [" + item.options.map((o) => o.optionName).join(", ") + "]" : "";
-    return `${item.quantity} x ${item.productName}${extras} - ${formatGhs(item.lineTotalPesewas)}`;
+    const details: string[] = [];
+    if (item.options.length > 0) details.push(`Customizations: ${item.options.map((o) => `${o.groupName}: ${o.optionName}`).join(", ")}`);
+    if (item.specialInstructions) details.push(`Instructions: ${item.specialInstructions}`);
+    const suffix = details.length > 0 ? ` (${details.join("; ")})` : "";
+    return `${item.quantity} x ${item.productName}${suffix} - ${formatGhs(item.lineTotalPesewas)}`;
   });
   const feeStatus =
     confirmation.deliveryFeeStatus === "pending"
@@ -361,24 +364,25 @@ function buildPayload(confirmation: OrderConfirmation, event: OrderEvent) {
   const orderRef = confirmation.orderNumber || confirmation.reference;
   const base = [
     `Eden Bites: ${title}`,
-    `Order: ${orderRef}`,
-    confirmation.orderNumber ? `Reference: ${confirmation.reference}` : null,
+    `Order reference: ${orderRef}`,
+    confirmation.orderNumber ? `Internal reference: ${confirmation.reference}` : null,
     `Status: ${statusText}`,
     `Time: ${formatDateTime(confirmation.createdAt)}`,
-    `Customer: ${confirmation.customerName}`,
-    `Phone: ${confirmation.phone}`,
-    confirmation.email ? `Email: ${confirmation.email}` : null,
+    `Customer name: ${confirmation.customerName}`,
+    `Customer phone: ${confirmation.phone}`,
+    confirmation.email ? `Customer email: ${confirmation.email}` : null,
     `Fulfilment: ${confirmation.fulfilmentMethod}`,
     confirmation.fulfilmentMethod === "delivery"
-      ? `Address: ${[confirmation.address, confirmation.area].filter(Boolean).join(", ") || "N/A"}`
+      ? `Delivery address: ${[confirmation.address, confirmation.area].filter(Boolean).join(", ") || "N/A"}`
       : null,
-    confirmation.directions ? `Directions: ${confirmation.directions}` : null,
+    confirmation.directions ? `Additional directions: ${confirmation.directions}` : null,
+    confirmation.notes ? `Special instructions: ${confirmation.notes}` : null,
     `Payment: ${formatPaymentMethod(confirmation.paymentMethod)} (${confirmation.paymentStatus})`,
-    "Items:",
+    "Ordered meals:",
     ...lines.map((l) => "- " + l),
-    `Food subtotal: ${formatGhs(confirmation.subtotalPesewas)}`,
+    `Order subtotal: ${formatGhs(confirmation.subtotalPesewas)}`,
     `Delivery fee: ${feeStatus}`,
-    `Total: ${formatGhs(confirmation.totalPesewas)}`,
+    `Grand total: ${formatGhs(confirmation.totalPesewas)}`,
   ].filter(Boolean) as string[];
 
   const businessMessage = base.join("\n");
@@ -401,16 +405,14 @@ function buildPayload(confirmation: OrderConfirmation, event: OrderEvent) {
 }
 
 function buildCustomerMessage(confirmation: OrderConfirmation, event: OrderEvent): string {
-  const first = confirmation.customerName.split(" ")[0] || "there";
   const orderRef = confirmation.orderNumber || confirmation.reference;
   if (event === "order_placed") {
-    const feeNote = confirmation.deliveryFeeStatus === "pending" ? " Delivery fee/final amount will be confirmed shortly." : "";
-    return `Hi ${first}, your Eden Bites order ${orderRef} has been placed (${formatOrderStatus(confirmation.status)}). Total: ${formatGhs(confirmation.totalPesewas)}.${feeNote}`;
+    return `Thank you for ordering from Eden Bites! We've received your order successfully (Ref: ${orderRef}). Our team will contact you shortly to confirm your order. Thank you for choosing Eden Bites.`;
   }
   if (event === "order_out_for_delivery") {
-    return `Hi ${first}, your Eden Bites order ${orderRef} is out for delivery. We will reach you on ${confirmation.phone}.`;
+    return `Your Eden Bites order ${orderRef} is out for delivery. We will reach you on ${confirmation.phone}.`;
   }
-  return `Hi ${first}, your Eden Bites order ${orderRef} has been delivered/completed. Thank you for ordering from Eden Bites.`;
+  return `Your Eden Bites order ${orderRef} has been completed. Thank you for ordering from Eden Bites.`;
 }
 
 function buildSmsMessageFromPayload(payload: Json, channel: Channel): string {

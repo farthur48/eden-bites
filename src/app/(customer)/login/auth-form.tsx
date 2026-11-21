@@ -154,7 +154,6 @@ export function CustomerAuthForm({ nextPath }: { nextPath?: string }) {
           >
             {pending ? "Creating account..." : "Create Account"} {!pending ? <ArrowRight className="size-5" aria-hidden="true" /> : null}
           </button>
-          <p className="text-center text-xs text-gray-600">No email confirmation needed — you&apos;re good to go.</p>
         </form>
       )}
 

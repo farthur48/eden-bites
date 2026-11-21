@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 
-import { HideOnHome } from "@/components/layout/hide-on-home";
+import { FooterRouteSwitch } from "@/components/layout/footer-route-switch";
 import { HideOnLogin } from "@/components/layout/hide-on-login";
-import { HideOnMenuDetail } from "@/components/layout/hide-on-menu-detail";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -23,17 +22,11 @@ export default function CustomerLayout({
       <HideOnLogin>
         <SiteHeader />
       </HideOnLogin>
-      <main id="main-content" className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <main id="main-content" className="flex-1">
         {children}
       </main>
       <HideOnLogin>
-        <HideOnHome>
-          <HideOnMenuDetail>
-            <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
-              <SiteFooter />
-            </div>
-          </HideOnMenuDetail>
-        </HideOnHome>
+        <FooterRouteSwitch footer={<SiteFooter />} />
         <MobileBottomNav />
       </HideOnLogin>
     </div>

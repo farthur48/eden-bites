@@ -70,31 +70,12 @@ function withDisplayRating(p: MenuProduct): MenuProduct & { rating?: number; rat
 }
 
 function resolveSpecProducts(products: MenuProduct[]): MenuProduct[] {
-  const fallbackImage = products[0]?.imageUrl || "/menu/banku-tilapia.jpg";
-  return SPEC_ITEMS.map((spec) => {
+  return SPEC_ITEMS.flatMap((spec) => {
     const match = products.find((p) => p.name.toLowerCase().trim() === spec.name.toLowerCase());
     if (match) {
-      return { ...match, pricePesewas: spec.pricePesewas, rating: spec.rating.rating, ratingCount: countToNumber(spec.rating.count) } as MenuProduct & { rating?: number; ratingCount?: number };
+      return [{ ...match, rating: spec.rating.rating, ratingCount: countToNumber(spec.rating.count) } as MenuProduct & { rating?: number; ratingCount?: number }];
     }
-    return {
-      id: `spec-${spec.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
-      slug: spec.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-      name: spec.name,
-      tagline: "",
-      description: "Delicious meal prepared fresh for you.",
-      pricePesewas: spec.pricePesewas,
-      imageUrl: fallbackImage,
-      imageAlt: spec.name,
-      isFeatured: spec.category === "rice",
-      isAvailable: true,
-      prepMinutes: 0,
-      serves: "",
-      tags: [],
-      allergenNote: "",
-      optionGroups: [],
-      rating: spec.rating.rating,
-      ratingCount: countToNumber(spec.rating.count),
-    } as MenuProduct & { rating?: number; ratingCount?: number };
+    return [];
   }) as unknown as MenuProduct[];
 }
 
@@ -140,19 +121,17 @@ export function MenuPageExperience({
     let base: MenuProduct[];
     let noExactMatch = false;
     if (isDefaultView) {
-      base = resolveSpecProducts(products);
+      const featured = resolveSpecProducts(products);
+      base = featured.length > 0 ? featured : [...products];
     } else {
       base = products.filter((p) => (category ? matchesCategory(p, category) : true));
       if (q) {
-        const specAsProducts = resolveSpecProducts(products) as MenuProduct[];
-        const merged = [...base];
-        for (const sp of specAsProducts) {
-          if (!merged.some((p) => p.name.toLowerCase().trim() === sp.name.toLowerCase().trim())) merged.push(sp);
-        }
-        const matched = merged.filter((p) => [p.name, p.description, p.tagline, ...(p.tags ?? [])].join(" ").toLowerCase().includes(q));
+        const matched = base.filter((p) =>
+          [p.name, p.description, p.tagline, ...(p.tags ?? [])].join(" ").toLowerCase().includes(q),
+        );
         if (matched.length === 0) {
           noExactMatch = true;
-          base = merged.length > 0 ? merged : [...products];
+          base = products.length > 0 ? [...products] : [];
         } else {
           base = matched;
         }

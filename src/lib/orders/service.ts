@@ -38,6 +38,7 @@ export type CreateOrderInput = {
   area: string | null;
   directions: string | null;
   notes: string | null;
+  promoCode?: string | null;
   idempotencyKey?: string | null;
   items: CheckoutRequestItem[];
 };
@@ -79,6 +80,8 @@ export async function createOrder(
     input.fulfilmentMethod === "delivery" ? "pending" : "not_required";
   const reference = createReference();
   const idempotencyKey = normalizeIdempotencyKey(input.idempotencyKey);
+  const promo = await resolvePromo(input.promoCode, priced.subtotal);
+  const discountedSubtotal = Math.max(0, priced.subtotal - promo.discountPesewas);
 
   if (!isLiveOrderingEnabled()) {
     const confirmation: OrderConfirmation = {
@@ -96,9 +99,11 @@ export async function createOrder(
       notes: input.notes,
       items: priced.items,
       subtotalPesewas: priced.subtotal,
+      discountPesewas: promo.discountPesewas,
+      promoCode: promo.code,
       deliveryFeePesewas: null,
       deliveryFeeStatus,
-      totalPesewas: priced.subtotal,
+      totalPesewas: discountedSubtotal,
       status: "new",
       createdAt: new Date().toISOString(),
       mode: "preview",
@@ -115,7 +120,7 @@ export async function createOrder(
       return { ok: true, confirmation: duplicate };
     }
 
-    return await persistOrder(input, priced, deliveryFeeStatus, reference, idempotencyKey);
+    return await persistOrder(input, priced, deliveryFeeStatus, reference, idempotencyKey, promo);
   } catch {
     return {
       ok: false,
@@ -131,11 +136,13 @@ async function persistOrder(
   deliveryFeeStatus: DeliveryFeeStatus,
   initialReference: string,
   idempotencyKey: string | null,
+  promo: { code: string | null; discountPesewas: number },
 ): Promise<CreateOrderResult> {
   const supabase = createAdminClient();
   let reference = initialReference;
 
   for (let attempt = 0; attempt < 4; attempt += 1) {
+    const discountedSubtotal = Math.max(0, priced.subtotal - promo.discountPesewas);
     const payload = {
       reference,
       customer_name: input.customerName,
@@ -150,9 +157,11 @@ async function persistOrder(
       payment_method: input.paymentMethod,
       payment_status: "pending" as const,
       subtotal_pesewas: priced.subtotal,
+      discount_pesewas: promo.discountPesewas,
+      promo_code: promo.code,
       delivery_fee_pesewas: 0,
       delivery_fee_status: deliveryFeeStatus,
-      total_pesewas: priced.subtotal,
+      total_pesewas: discountedSubtotal,
       idempotency_key: idempotencyKey,
       items: priced.items.map((item) => ({
         product_id: item.productId,
@@ -196,7 +205,7 @@ async function persistOrder(
         continue;
       }
       if (error.code === "42883" || message.includes("create_order_atomic")) {
-        return await persistOrderLegacy(input, priced, deliveryFeeStatus, reference);
+        return await persistOrderLegacy(input, priced, deliveryFeeStatus, reference, promo);
       }
       return {
         ok: false,
@@ -217,8 +226,10 @@ async function persistOrderLegacy(
   priced: { items: PricedOrderItem[]; subtotal: number },
   deliveryFeeStatus: DeliveryFeeStatus,
   reference: string,
+  promo: { code: string | null; discountPesewas: number },
 ): Promise<CreateOrderResult> {
   const supabase = createAdminClient();
+  const discountedSubtotal = Math.max(0, priced.subtotal - promo.discountPesewas);
   const { data: order, error } = await supabase
     .from("orders")
     .insert({
@@ -233,9 +244,11 @@ async function persistOrderLegacy(
       notes: input.notes,
       status: "new",
       subtotal_pesewas: priced.subtotal,
+      discount_pesewas: promo.discountPesewas,
+      promo_code: promo.code,
       delivery_fee_pesewas: 0,
       delivery_fee_status: deliveryFeeStatus,
-      total_pesewas: priced.subtotal,
+      total_pesewas: discountedSubtotal,
     } as never)
     .select("*")
     .single();
@@ -405,6 +418,8 @@ function toConfirmation(
     notes: (order.notes as string | null) ?? null,
     items: items.map(mapStoredOrderItem),
     subtotalPesewas: Number(order.subtotal_pesewas ?? 0),
+    discountPesewas: Number(order.discount_pesewas ?? 0),
+    promoCode: (order.promo_code as string | null) ?? null,
     deliveryFeePesewas:
       deliveryFeeStatus === "confirmed" ? Number(order.delivery_fee_pesewas ?? 0) : null,
     deliveryFeeStatus,
@@ -652,4 +667,30 @@ function isPaymentMethodValid(
   return fulfilment === "delivery"
     ? payment === "cash_on_delivery" || payment === "momo_on_delivery"
     : payment === "cash_on_pickup" || payment === "momo_on_pickup";
+}
+
+async function resolvePromo(
+  promoCode: string | null | undefined,
+  subtotalPesewas: number,
+): Promise<{ code: string | null; discountPesewas: number }> {
+  const code = promoCode?.trim().toUpperCase().slice(0, 40) ?? "";
+  if (!code) return { code: null, discountPesewas: 0 };
+  if (!isLiveOrderingEnabled()) return { code: null, discountPesewas: 0 };
+
+  try {
+    const supabase = createAdminClient();
+    const { data } = await supabase
+      .from("store_settings")
+      .select("promo_enabled, promo_code, promo_discount_percent")
+      .eq("id", "main")
+      .maybeSingle();
+    const enabled = data?.promo_enabled === true;
+    const activeCode = (data?.promo_code ?? "").trim().toUpperCase();
+    const percent = Math.min(100, Math.max(0, Number(data?.promo_discount_percent ?? 0)));
+    if (!enabled || !activeCode || !percent) return { code: null, discountPesewas: 0 };
+    if (code !== activeCode) return { code: null, discountPesewas: 0 };
+    return { code: activeCode, discountPesewas: Math.round((subtotalPesewas * percent) / 100) };
+  } catch {
+    return { code: null, discountPesewas: 0 };
+  }
 }

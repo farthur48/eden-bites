@@ -101,7 +101,8 @@ export default async function AdminOrderDetailPage({
 
       {nextStatuses.length > 0 ? (
         <section className="sticky top-16 z-10 -mx-1 rounded-[1.25rem] border border-border/70 bg-white/95 p-4 shadow-sm backdrop-blur sm:static sm:mx-0 sm:p-5">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-green/55">Quick status update</p>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-green/55">Optional status update</p>
+          <p className="mt-1 text-xs text-muted">Order receipt does not depend on admin updates. Use these only if helpful.</p>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             {nextStatuses.map((status) => (
               <form key={status} action={updateOrderStatusAction}>
@@ -121,7 +122,7 @@ export default async function AdminOrderDetailPage({
               </form>
             ))}
           </div>
-          {feePending ? <p className="mt-2 text-xs text-amber-800">Confirm delivery fee before marking completed.</p> : null}
+          {feePending ? <p className="mt-2 text-xs text-amber-800">If you use statuses, confirm delivery fee before marking completed.</p> : null}
         </section>
       ) : null}
 
@@ -282,6 +283,7 @@ export default async function AdminOrderDetailPage({
 
           <details className="rounded-[1.25rem] border border-border/70 bg-white p-5 sm:p-6">
             <summary className="cursor-pointer list-none font-display text-xl font-bold text-brand-green-deep">All status options</summary>
+            <p className="mt-2 text-xs text-muted">Optional. The normal ordering process works without status updates.</p>
             <form action={updateOrderStatusAction} className="mt-4 space-y-3">
               <input type="hidden" name="orderId" value={order.id} />
               <label className="block">

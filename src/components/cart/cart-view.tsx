@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -26,8 +27,6 @@ import { clearCart, removeFromCart, updateCartQuantity, useCart } from "@/lib/ca
 import { formatGhs } from "@/lib/format";
 import type { StoreAvailability } from "@/lib/store/availability";
 
-const DELIVERY_FEE = 1500;
-
 function getSizeLabel(item: CartItem): string {
   const size = item.options.find((o) => /size/i.test(o.groupName) || /regular|large|extra/i.test(o.optionName));
   if (!size) return "Regular Size";
@@ -45,9 +44,13 @@ function getCustomizationSummary(item: CartItem): string {
   return parts.length ? `(${parts.join(" + ")})` : "";
 }
 
+const PROMO_KEY = "eden-bites-promo:v1";
+
 export function CartView({ store }: { store: StoreAvailability }) {
   const cart = useCart();
   const router = useRouter();
+  const [promo, setPromo] = useState(() => (typeof window !== "undefined" ? sessionStorage.getItem(PROMO_KEY) ?? "" : ""));
+  const [promoSaved, setPromoSaved] = useState(false);
 
   if (!cart.ready) {
     return <div className="min-h-[40vh]" aria-busy="true" />;
@@ -81,7 +84,6 @@ export function CartView({ store }: { store: StoreAvailability }) {
   }
 
   const subtotal = getCartSubtotal(cart.items);
-  const total = subtotal + DELIVERY_FEE;
 
   return (
     <div className="pb-4">
@@ -134,6 +136,7 @@ export function CartView({ store }: { store: StoreAvailability }) {
                     {getSizeLabel(item)}
                   </span>
                   {extras ? <p className="mt-1 text-xs text-gray-600">{extras}</p> : null}
+                  {item.specialInstructions ? <p className="mt-1 text-xs text-gray-600">Note: {item.specialInstructions}</p> : null}
                 </div>
                 <div className="mt-2 flex w-full items-center justify-between gap-2">
                   <p className="text-lg font-extrabold text-[#15803D]">{formatGhs(getCartLineTotal(item))}</p>
@@ -142,7 +145,8 @@ export function CartView({ store }: { store: StoreAvailability }) {
                       type="button"
                       onClick={() => updateCartQuantity(item.key, item.quantity - 1)}
                       aria-label={`Decrease ${item.productName} quantity`}
-                      className="text-gray-900"
+                      disabled={item.quantity <= 1}
+                      className="text-gray-900 disabled:cursor-not-allowed disabled:opacity-35"
                     >
                       <Minus className="size-4" />
                     </button>
@@ -163,20 +167,30 @@ export function CartView({ store }: { store: StoreAvailability }) {
         })}
       </div>
 
-      <div className="mt-4 flex items-center justify-between rounded-2xl bg-[#F4F6EE] p-3.5">
+      <div className="mt-4 rounded-2xl bg-[#F4F6EE] p-3.5">
         <div className="flex items-center gap-3">
           <Tag className="size-5 text-[#14532D]" aria-hidden="true" />
           <div>
-            <p className="text-sm font-bold text-gray-900">Have a promo code?</p>
-            <p className="text-xs text-gray-600">Enter code to get a discount</p>
+            <p className="text-sm font-bold text-gray-900">Promo code</p>
+            <p className="text-xs text-gray-600">Enter a promo code to save on your order.</p>
           </div>
         </div>
-        <button
-          type="button"
-          className="rounded-full border border-[#14532D] px-5 py-2 text-xs font-bold text-[#14532D] transition hover:bg-[#14532D] hover:text-white"
-        >
-          Apply
-        </button>
+        <div className="mt-3 flex gap-2">
+          <input
+            value={promo}
+            onChange={(e) => { setPromo(e.target.value.toUpperCase().slice(0, 40)); setPromoSaved(false); }}
+            placeholder="Enter promo code"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-900 outline-none focus:border-[#14532D]"
+          />
+          <button
+            type="button"
+            onClick={() => { try { sessionStorage.setItem(PROMO_KEY, promo.trim().toUpperCase()); } catch {} setPromoSaved(true); }}
+            className="rounded-full border border-[#14532D] px-5 py-2 text-xs font-bold text-[#14532D] transition hover:bg-[#14532D] hover:text-white"
+          >
+            Apply
+          </button>
+        </div>
+        {promoSaved ? <p className="mt-2 text-xs font-medium text-[#14532D]">Promo code saved for checkout.</p> : null}
       </div>
 
       <div className="mt-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -186,9 +200,10 @@ export function CartView({ store }: { store: StoreAvailability }) {
             const summary = getCustomizationSummary(item);
             return (
               <div key={item.key} className="flex items-start justify-between gap-3">
-                <p className="text-gray-900">
-                  {item.productName} {summary ? <span className="text-gray-500">{summary}</span> : null}
-                </p>
+                  <p className="text-gray-900">
+                    {item.productName} {summary ? <span className="text-gray-500">{summary}</span> : null}
+                    {item.specialInstructions ? <span className="block text-xs text-gray-500">Note: {item.specialInstructions}</span> : null}
+                  </p>
                 <p className="shrink-0 font-bold text-gray-900">{formatGhs(getCartLineTotal(item))}</p>
               </div>
             );
@@ -203,13 +218,14 @@ export function CartView({ store }: { store: StoreAvailability }) {
             <p className="flex items-center gap-1 text-gray-900">
               Delivery Fee <Info className="size-3.5 text-gray-500" aria-hidden="true" />
             </p>
-            <p className="text-gray-500">{formatGhs(DELIVERY_FEE)}</p>
+            <p className="text-gray-500">To be confirmed</p>
           </div>
         </div>
         <div className="flex items-center justify-between pt-3">
           <p className="text-lg font-extrabold text-gray-900">Total</p>
-          <p className="text-xl font-extrabold text-[#15803D]">{formatGhs(total)}</p>
+          <p className="text-xl font-extrabold text-[#15803D]">{formatGhs(subtotal)}</p>
         </div>
+
       </div>
 
       {store.isOpen ? (

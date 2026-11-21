@@ -41,10 +41,10 @@ export async function SiteFooter() {
   ].filter((item): item is NonNullable<typeof item> => item !== null);
 
   return (
-    <footer className="mt-auto bg-[#0b2711] text-brand-cream">
+    <footer data-site-footer className="mt-auto bg-[#0b2711] text-brand-cream">
       <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_0.7fr_0.7fr_1fr] lg:gap-12 lg:py-16">
         <div className="max-w-sm">
-          <BrandLogo variant="light" logoUrl={profile.settings?.logo_url} />
+          <BrandLogo variant="light" logoUrl={profile.settings?.logo_url} storeName={businessName} />
           <p className="mt-5 text-sm leading-7 text-brand-cream/70">
             {businessName} serves freshly made Ghanaian meals for delivery and
             pickup. Good food, prepared with care, for everyday moments worth

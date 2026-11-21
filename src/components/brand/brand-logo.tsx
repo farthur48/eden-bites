@@ -9,25 +9,28 @@ export function BrandLogo({
   compact = false,
   href = "/",
   logoUrl,
+  storeName = "Eden Bites",
 }: {
   variant?: "dark" | "light";
   compact?: boolean;
   href?: string;
   logoUrl?: string | null;
+  storeName?: string;
 }) {
   const isLight = variant === "light";
   const logoSrc = isAllowedImageUrl(logoUrl) ? logoUrl : null;
+  const name = storeName?.trim() || "Eden Bites";
 
   return (
     <Link
       href={href}
       className="inline-flex items-center gap-2.5 leading-none"
-      aria-label="Eden Bites home"
+      aria-label={`${name} home`}
     >
       {logoSrc ? (
         <Image
           src={logoSrc}
-          alt="Eden Bites"
+          alt={name}
           width={148}
           height={52}
           className={cn(
@@ -44,7 +47,7 @@ export function BrandLogo({
               isLight ? "text-brand-cream" : "text-brand-green",
             )}
           >
-            Eden Bites
+            {name}
           </span>
           {compact ? null : (
             <span

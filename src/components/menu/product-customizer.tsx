@@ -300,11 +300,12 @@ export function ProductCustomizer({
                 disabled={!isStoreOpen || missingRequired}
                 className={buttonStyles({
                   variant: "accent",
-                  size: "lg",
-                  className: "min-w-[11rem] sm:min-w-[13rem]",
+                  size: "md",
+                  className: "min-w-[11rem] justify-between gap-3 sm:min-w-[13rem]",
                 })}
               >
-                Add to Cart
+                <span>Add to cart</span>
+                <span className="text-sm font-bold text-brand-green-deep/80">{formatGhs(total)}</span>
               </button>
             </div>
           </div>

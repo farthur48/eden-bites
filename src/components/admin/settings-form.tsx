@@ -202,6 +202,25 @@ export function SettingsForm({ settings }: { settings: StoreSettings | null }) {
 
           <section className="rounded-brand border border-brand-green/10 bg-brand-white p-5 sm:p-6">
             <h2 className="font-display text-xl font-semibold text-brand-green">
+              Promo code
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              Optional discount customers can apply in cart/checkout. Invalid or disabled codes are ignored safely.
+            </p>
+            <div className="mt-4 space-y-4">
+              <label className="flex items-start gap-3 rounded-xl bg-brand-cream/60 p-3">
+                <input type="checkbox" name="promoEnabled" defaultChecked={settings?.promo_enabled ?? false} className="mt-0.5 size-4 accent-[#174b20]" />
+                <span className="text-sm font-semibold text-brand-green">Enable promo code</span>
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Promo code" name="promoCode" defaultValue={settings?.promo_code ?? ""} placeholder="EDEN10" />
+                <Field label="Discount (%)" name="promoDiscountPercent" type="number" defaultValue={String(settings?.promo_discount_percent ?? 0)} placeholder="10" />
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-brand border border-brand-green/10 bg-brand-white p-5 sm:p-6">
+            <h2 className="font-display text-xl font-semibold text-brand-green">
               Notifications
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-muted">

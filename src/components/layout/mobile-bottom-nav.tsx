@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, LayoutGrid, ClipboardList, UserRound } from "lucide-react";
@@ -15,10 +16,34 @@ const items = [
 
 export function MobileBottomNav() {
   const pathname = usePathname();
+  const [prevPath, setPrevPath] = useState(pathname);
+  const [footerVisible, setFooterVisible] = useState(false);
+
+  if (pathname !== prevPath) {
+    setPrevPath(pathname);
+    setFooterVisible(false);
+  }
+
+  useEffect(() => {
+    const footer = document.querySelector("[data-site-footer]");
+    if (!footer) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setFooterVisible(entry.isIntersecting && entry.intersectionRatio >= 0.2),
+      { threshold: [0, 0.2, 0.4, 0.6] },
+    );
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, [pathname]);
+
+  const navHidden = footerVisible && Boolean(document.querySelector("[data-site-footer]"));
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-gray-100 bg-white lg:hidden"
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-50 border-t border-gray-100 bg-white transition-transform duration-200 lg:hidden",
+        navHidden && "pointer-events-none translate-y-full",
+      )}
       aria-label="Primary"
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0px)" }}
     >

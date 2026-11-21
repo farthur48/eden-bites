@@ -2,26 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
-import { ChevronLeft, Check, Minus, Plus, ShoppingCart, Star, UtensilsCrossed } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, Check, Minus, Plus, Star, UtensilsCrossed } from "lucide-react";
 
 import { addToCart } from "@/lib/cart/store";
 import { createCartItem, MAX_CART_QUANTITY } from "@/lib/cart/cart";
 import { formatGhs } from "@/lib/format";
-import type { MenuProduct, SelectedMenuOption } from "@/lib/menu/types";
+import { getSelectedOptions } from "@/lib/menu";
+import type { MenuOptionGroup, MenuProduct } from "@/lib/menu/types";
 import { cn } from "@/lib/utils";
-
-const SIZES = [
-  { id: "regular", name: "Regular", add: 0 },
-  { id: "large", name: "Large", add: 1500 },
-  { id: "extra-large", name: "Extra Large", add: 3000 },
-] as const;
-
-const EXTRAS = [
-  { id: "fried-plantain", name: "Fried Plantain", price: 1000, image: "/menu/banku-tilapia.jpg" },
-  { id: "coleslaw", name: "Coleslaw", price: 500, image: "/menu/acheke-tilapia.jpg" },
-  { id: "extra-chicken", name: "Extra Chicken", price: 2000, image: "/menu/banku-tilapia.jpg" },
-] as const;
 
 export function MenuItemDetail({
   product,
@@ -30,38 +19,55 @@ export function MenuItemDetail({
   product: MenuProduct & { rating?: number; ratingCount?: number };
   isStoreOpen: boolean;
 }) {
-  const [sizeId, setSizeId] = useState<(typeof SIZES)[number]["id"]>("regular");
-  const [extras, setExtras] = useState<string[]>([]);
+  const [selections, setSelections] = useState<Record<string, string[]>>(() => getInitialSelections(product));
   const [qty, setQty] = useState(1);
+  const [specialInstructions, setSpecialInstructions] = useState("");
+  const [added, setAdded] = useState(false);
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const base = product.pricePesewas;
-  const sizeAdd = SIZES.find((s) => s.id === sizeId)?.add ?? 0;
-  const extrasAdd = EXTRAS.filter((e) => extras.includes(e.id)).reduce((t, e) => t + e.price, 0);
-  const unit = base + sizeAdd + extrasAdd;
+  useEffect(() => {
+    return () => {
+      if (addedTimer.current) clearTimeout(addedTimer.current);
+    };
+  }, []);
+
+  const selectedOptionIds = useMemo(() => Object.values(selections).flat(), [selections]);
+  const selectedOptions = useMemo(
+    () => getSelectedOptions(product, selectedOptionIds),
+    [product, selectedOptionIds],
+  );
+  const optionsTotal = selectedOptions.reduce((total, option) => total + option.pricePesewas, 0);
+  const unit = product.pricePesewas + optionsTotal;
   const total = unit * qty;
   const rating = product.rating ?? 4.8;
   const ratingCount = product.ratingCount ?? 1200;
   const ratingLabel =
     ratingCount >= 1000 ? `${(ratingCount / 1000).toFixed(1).replace(/\.0$/, "")}k` : `${ratingCount}`;
+  const missingRequired = product.optionGroups.some(
+    (group) => group.required && (selections[group.id]?.length ?? 0) < group.minSelections,
+  );
 
-  function toggleExtra(id: string) {
-    setExtras((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  function handleOptionChange(group: MenuOptionGroup, optionId: string, checked: boolean) {
+    setSelections((current) => {
+      const currentGroup = current[group.id] ?? [];
+      if (group.selection === "single") {
+        return { ...current, [group.id]: [optionId] };
+      }
+      if (checked) {
+        if (currentGroup.length >= group.maxSelections) return current;
+        return { ...current, [group.id]: [...currentGroup, optionId] };
+      }
+      return { ...current, [group.id]: currentGroup.filter((id) => id !== optionId) };
+    });
   }
 
   function handleAdd() {
-    if (!isStoreOpen || !product.isAvailable) return;
-    const size = SIZES.find((s) => s.id === sizeId)!;
-    const selected: SelectedMenuOption[] = [
-      { groupId: "size", groupName: "Choose Size", optionId: size.id, optionName: size.name, pricePesewas: size.add },
-      ...EXTRAS.filter((e) => extras.includes(e.id)).map((e) => ({
-        groupId: "extras",
-        groupName: "Add Extras",
-        optionId: e.id,
-        optionName: e.name,
-        pricePesewas: e.price,
-      })),
-    ];
-    addToCart(createCartItem(product, selected, qty));
+    if (!isStoreOpen || !product.isAvailable || missingRequired) return;
+    addToCart(createCartItem(product, selectedOptions, qty, specialInstructions));
+    setAdded(true);
+    setSpecialInstructions("");
+    if (addedTimer.current) clearTimeout(addedTimer.current);
+    addedTimer.current = setTimeout(() => setAdded(false), 1600);
   }
 
   return (
@@ -75,15 +81,12 @@ export function MenuItemDetail({
         >
           <ChevronLeft className="size-5" />
         </Link>
-        <span className="absolute right-4 top-4 rounded-full bg-black/50 px-2.5 py-1 text-xs font-semibold text-white">
-          1/1
-        </span>
       </div>
 
       <div className="px-4 pb-4">
         <div className="mt-4 flex items-start justify-between gap-3">
           <h1 className="text-2xl font-extrabold text-gray-900">{product.name}</h1>
-          <p className="shrink-0 text-2xl font-extrabold text-[#15803D]">{formatGhs(base)}</p>
+          <p className="shrink-0 text-2xl font-extrabold text-[#15803D]">{formatGhs(product.pricePesewas)}</p>
         </div>
         <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-gray-700">
           <Star className="size-4 fill-[#FACC15] text-[#FACC15]" aria-hidden="true" />
@@ -93,71 +96,86 @@ export function MenuItemDetail({
           {product.description || "Freshly prepared with quality ingredients, served hot and full of flavor."}
         </p>
 
-        <section className="mt-6">
-          <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-gray-900">
-            <UtensilsCrossed className="size-4 text-[#14532D]" aria-hidden="true" /> Choose Size
-          </h2>
-          <div className="grid grid-cols-3 gap-3">
-            {SIZES.map((s) => {
-              const active = sizeId === s.id;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setSizeId(s.id)}
-                  className={cn(
-                    "flex cursor-pointer flex-col items-center justify-center rounded-2xl border p-3 text-center transition-all",
-                    active ? "border-[#14532D] bg-[#F5F7EE]" : "border-gray-200 bg-white",
-                  )}
-                >
-                  <span className={cn("text-sm font-bold", active ? "text-[#14532D]" : "text-gray-900")}>{s.name}</span>
-                  <span className={cn("mt-0.5 text-xs font-semibold", active ? "text-[#14532D]" : "text-gray-600")}>
-                    {`GH₵ ${((base + s.add) / 100).toFixed(0)}`}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+        {product.optionGroups.map((group, index) => {
+          const groupSelections = selections[group.id] ?? [];
+          const atLimit = group.selection === "multiple" && groupSelections.length >= group.maxSelections;
+          return (
+            <section key={group.id} className="mt-4">
+              <h2 className="mb-1 flex items-center gap-1.5 text-sm font-bold text-gray-900">
+                {index === 0 ? <UtensilsCrossed className="size-3.5 text-[#14532D]" aria-hidden="true" /> : <span className="inline-flex size-4 items-center justify-center rounded-full bg-[#14532D] text-white"><Plus className="size-2.5" strokeWidth={3} /></span>}
+                {group.name}
+                {!group.required ? <span className="font-medium text-gray-500">(Optional)</span> : null}
+              </h2>
+              {group.description ? <p className="mb-2 text-[11px] text-gray-600">{group.description}</p> : <div className="mb-2" />}
+              <div className={cn("grid gap-2", group.selection === "single" ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-1")}>
+                {group.options.map((option) => {
+                  const active = groupSelections.includes(option.id);
+                  const disabled = !active && group.selection === "multiple" && atLimit;
+                  if (group.selection === "single") {
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => handleOptionChange(group, option.id, true)}
+                        className={cn(
+                          "flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-xl border px-2.5 py-2 text-center transition-all",
+                          active ? "border-[#14532D] bg-[#F5F7EE]" : "border-gray-200 bg-white",
+                        )}
+                      >
+                        <span className={cn("text-[13px] font-bold leading-tight", active ? "text-[#14532D]" : "text-gray-900")}>{option.name}</span>
+                        <span className={cn("mt-0.5 text-[11px] font-semibold", active ? "text-[#14532D]" : "text-gray-600")}>
+                          {option.pricePesewas > 0 ? `+ ${formatGhs(option.pricePesewas)}` : "Included"}
+                        </span>
+                      </button>
+                    );
+                  }
+                  return (
+                    <label
+                      key={option.id}
+                      className={cn(
+                        "relative flex min-h-11 cursor-pointer items-center justify-between rounded-xl border bg-white px-3 py-2",
+                        active ? "border-[#14532D] bg-[#F5F7EE]" : "border-gray-200",
+                        disabled && "cursor-not-allowed opacity-50",
+                      )}
+                    >
+                      <span className="min-w-0 pr-3">
+                        <span className="block text-[13px] font-bold text-gray-900">{option.name}</span>
+                        {option.description ? <span className="mt-0.5 block text-[11px] text-gray-600">{option.description}</span> : null}
+                        <span className={cn("mt-0.5 block text-[11px] font-semibold", active ? "text-[#14532D]" : "text-gray-600")}>
+                          {option.pricePesewas > 0 ? `+ ${formatGhs(option.pricePesewas)}` : "Included"}
+                        </span>
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={active}
+                        disabled={disabled}
+                        onChange={(e) => handleOptionChange(group, option.id, e.target.checked)}
+                        className="size-4 rounded border-gray-300 text-[#14532D] focus:ring-[#14532D]"
+                        aria-label={`Add ${option.name}`}
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
 
         <section className="mt-6">
-          <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-gray-900">
-            <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#14532D] text-white">
-              <Plus className="size-3" strokeWidth={3} />
-            </span>
-            Add Extras <span className="font-medium text-gray-500">(Optional)</span>
-          </h2>
-          <div className="grid grid-cols-3 gap-3">
-            {EXTRAS.map((e) => {
-              const checked = extras.includes(e.id);
-              return (
-                <label
-                  key={e.id}
-                  className="relative flex cursor-pointer flex-col justify-between rounded-2xl border border-gray-200 bg-white p-3"
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleExtra(e.id)}
-                    className="absolute right-2.5 top-2.5 size-4 rounded border-gray-300 text-[#14532D] focus:ring-[#14532D]"
-                    aria-label={`Add ${e.name}`}
-                  />
-                  <div className="relative mt-1 h-14 w-full overflow-hidden rounded-lg bg-gray-50">
-                    <Image src={e.image} alt={e.name} fill sizes="30vw" className="object-cover" />
-                  </div>
-                  <div className="mt-2 pr-4">
-                    <p className="text-xs font-bold leading-tight text-gray-900">{e.name}</p>
-                    <p className="mt-0.5 text-xs font-semibold text-[#15803D]">{`+ GH₵ ${(e.price / 100).toFixed(0)}`}</p>
-                  </div>
-                </label>
-              );
-            })}
-          </div>
+          <h2 className="mb-2 text-base font-bold text-gray-900">Special instructions <span className="font-medium text-gray-500">(Optional)</span></h2>
+          <textarea
+            value={specialInstructions}
+            onChange={(e) => setSpecialInstructions(e.target.value.slice(0, 300))}
+            placeholder="e.g. No onions, extra spicy, sauce on the side"
+            rows={3}
+            className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none placeholder:text-gray-500 focus:border-[#14532D]"
+          />
+          <p className="mt-1 text-xs text-gray-500">{specialInstructions.length}/300</p>
         </section>
 
-        <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-6 border-t border-gray-100 bg-white/98 px-4 pb-3 pt-3 backdrop-blur">
+        <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-6 border-t border-gray-100 bg-white/98 px-4 pb-3 pt-3 backdrop-blur lg:bottom-0">
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-4 rounded-full bg-gray-100 px-3 py-2">
+            <div className="flex items-center gap-4 rounded-full bg-gray-100 px-3 py-2.5">
               <button
                 type="button"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
@@ -181,18 +199,50 @@ export function MenuItemDetail({
             <button
               type="button"
               onClick={handleAdd}
-              disabled={!isStoreOpen || !product.isAvailable}
-              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#14532D] px-6 py-3.5 font-bold text-white shadow-lg hover:bg-[#113E24] disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={!isStoreOpen || !product.isAvailable || missingRequired}
+              className={cn(
+                "flex min-h-11 flex-1 items-center justify-between gap-3 rounded-2xl px-5 py-2.5 font-semibold text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50",
+                added ? "bg-[#15803D]" : "bg-[#14532D] hover:bg-[#113E24]",
+              )}
+              aria-live="polite"
             >
-              <ShoppingCart className="size-5" /> Add to Cart <span className="font-extrabold">· {formatGhs(total)}</span>
+              <span>{added ? "Added" : "Add to cart"}</span>
+              <span className="text-sm font-bold text-white/90">{formatGhs(total)}</span>
             </button>
           </div>
+          {!isStoreOpen ? (
+            <p className="mt-2 text-center text-xs font-medium text-amber-800">The kitchen is currently closed. Ordering is paused.</p>
+          ) : !product.isAvailable ? (
+            <p className="mt-2 text-center text-xs font-medium text-amber-800">This item is currently unavailable.</p>
+          ) : missingRequired ? (
+            <p className="mt-2 text-center text-xs font-medium text-amber-800">Please select required options to continue.</p>
+          ) : added ? (
+            <p className="mt-2 text-center text-xs font-medium text-[#14532D]" aria-live="polite">Added to cart.</p>
+          ) : null}
         </div>
 
-        <div className="mb-20 mt-4 flex items-center justify-center gap-2 rounded-2xl bg-[#F5F7EE] px-4 py-3 text-xs font-semibold text-[#14532D]">
-          <Check className="size-4" aria-hidden="true" /> <span>Freshly prepared</span> <span>•</span> <span>Fast delivery</span>
+        <div className="mb-20 mt-4 flex items-center justify-center gap-2 rounded-xl border border-[#14532D]/10 bg-[#F5F7EE]/40 px-3 py-2 text-[11px] font-medium text-[#14532D]/75">
+          <Check className="size-3.5" aria-hidden="true" />
+          <span>Freshly prepared</span>
+          <span className="text-[#14532D]/35" aria-hidden="true">•</span>
+          <span>Fast delivery</span>
         </div>
       </div>
     </div>
   );
+}
+
+function getInitialSelections(product: MenuProduct): Record<string, string[]> {
+  return product.optionGroups.reduce<Record<string, string[]>>((selections, group) => {
+    if (group.selection === "single") {
+      const defaultOption =
+        (group.defaultOptionId && group.options.some((o) => o.id === group.defaultOptionId)
+          ? group.defaultOptionId
+          : group.options[0]?.id) ?? null;
+      selections[group.id] = defaultOption ? [defaultOption] : [];
+    } else {
+      selections[group.id] = [];
+    }
+    return selections;
+  }, {});
 }

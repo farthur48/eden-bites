@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 
 import { ProductCard } from "@/components/menu/product-card";
@@ -42,7 +41,6 @@ export function MenuExperience({
   initialCategory?: string;
   linkToDetail?: boolean;
 }) {
-  const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [filter, setFilter] = useState<Filter>("all");
   const [category, setCategory] = useState(initialCategory);

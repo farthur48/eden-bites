@@ -42,15 +42,16 @@ function statusVariant(status: OrderStatus): BadgeVariant {
 export default async function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string; fees?: string }>;
+  searchParams: Promise<{ status?: string; q?: string; fees?: string; date?: string }>;
 }) {
   const params = await searchParams;
   const status = parseStatus(params.status);
   const query = (params.q ?? "").trim();
   const pendingFeesOnly = params.fees === "pending";
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(params.date ?? "") ? params.date! : "";
 
   const [result, stats] = await Promise.all([
-    getOrders({ status, query }),
+    getOrders({ status, query, date: date || undefined }),
     getOrderStats(),
   ]);
 
@@ -100,9 +101,21 @@ export default async function AdminOrdersPage({
             className="h-11 w-full rounded-xl border border-border bg-white pl-11 pr-4 text-sm text-foreground placeholder:text-muted/60 focus:border-brand-green focus:outline-none focus:ring-2 focus:ring-brand-green/10"
           />
         </label>
+        <label className="sm:w-44">
+          <span className="sr-only">Filter by date</span>
+          <input
+            type="date"
+            name="date"
+            defaultValue={date}
+            className="h-11 w-full rounded-xl border border-border bg-white px-3 text-sm text-foreground focus:border-brand-green focus:outline-none focus:ring-2 focus:ring-brand-green/10"
+          />
+        </label>
         <button type="submit" className={buttonStyles({ variant: "outline", size: "sm" })}>
-          Search
+          Filter
         </button>
+        {(date || query || pendingFeesOnly || status !== "all") ? (
+          <Link href="/admin/orders" className={buttonStyles({ variant: "ghost", size: "sm" })}>Clear</Link>
+        ) : null}
       </form>
 
       <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -135,7 +148,7 @@ export default async function AdminOrdersPage({
           return (
             <Link
               key={filter.value}
-              href={buildHref(filter.value, query)}
+              href={buildHref(filter.value, query, date)}
               className={cn(
                 "inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors",
                 active
@@ -259,10 +272,11 @@ function parseStatus(value: string | undefined): OrderStatus | "all" {
     : "all";
 }
 
-function buildHref(status: OrderStatus | "all", query: string): string {
+function buildHref(status: OrderStatus | "all", query: string, date: string): string {
   const params = new URLSearchParams();
   if (status !== "all") params.set("status", status);
   if (query) params.set("q", query);
+  if (date) params.set("date", date);
   const search = params.toString();
   return search ? `/admin/orders?${search}` : "/admin/orders";
 }

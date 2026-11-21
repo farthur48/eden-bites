@@ -36,7 +36,6 @@ import { placeOrderAction } from "./actions";
 
 const initialState: CheckoutState = { status: "idle" };
 const DRAFT_KEY = "eden-bites-checkout-draft:v1";
-const DELIVERY_FEE = 1500;
 
 type Draft = { fulfilment?: FulfilmentMethod; values?: Record<string, string> };
 
@@ -76,6 +75,7 @@ export function CheckoutForm({
     draft.fulfilment === "pickup" || draft.fulfilment === "delivery" ? draft.fulfilment : "delivery",
   );
   const [idempotencyKey] = useState(() => createIdempotencyKey());
+  const [promoCode] = useState(() => (typeof window !== "undefined" ? sessionStorage.getItem("eden-bites-promo:v1") ?? "" : ""));
   const [state, formAction, isPending] = useActionState(placeOrderAction, initialState);
 
   useEffect(() => {
@@ -92,7 +92,7 @@ export function CheckoutForm({
     if (state.status !== "success") return;
     try { sessionStorage.removeItem(DRAFT_KEY); } catch {}
     clearCart();
-    router.replace("/order-confirmation");
+    router.replace(`/order/${state.confirmation.reference}`);
   }, [router, state]);
 
   if (state.status === "success") {
@@ -120,14 +120,14 @@ export function CheckoutForm({
   }
 
   const subtotal = getCartSubtotal(cart.items);
-  const deliveryFee = fulfilment === "delivery" ? DELIVERY_FEE : 0;
-  const total = subtotal + deliveryFee;
+  const total = subtotal;
   const fieldErrors = state.status === "error" ? state.fieldErrors : undefined;
   const cartPayload = JSON.stringify(
     cart.items.map((item) => ({
       productId: item.productId,
       optionIds: item.options.map((option) => option.optionId),
       quantity: item.quantity,
+      specialInstructions: item.specialInstructions ?? null,
     })),
   );
   const paymentValue = fulfilment === "delivery" ? "cash_on_delivery" : "cash_on_pickup";
@@ -189,6 +189,7 @@ export function CheckoutForm({
         <input type="hidden" name="cart" value={cartPayload} readOnly />
         <input type="hidden" name="idempotencyKey" value={idempotencyKey} readOnly />
         <input type="hidden" name="paymentMethod" value={paymentValue} readOnly />
+        <input type="hidden" name="promoCode" value={promoCode} readOnly />
 
         {!store.isOpen ? (
           <p role="alert" className="mb-3 rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
@@ -211,6 +212,7 @@ export function CheckoutForm({
           <h2 className="mb-3 mt-4 flex items-center gap-2 text-base font-bold text-gray-900">
             <User className="size-4 text-[#14532D]" aria-hidden="true" /> Contact Information
           </h2>
+          <p className="mb-3 text-xs text-gray-600">We&apos;ll use this to confirm your order.</p>
           <div className="space-y-3">
             <label className="block">
               <span className="sr-only">Full name</span>
@@ -291,6 +293,12 @@ export function CheckoutForm({
               </div>
               {fieldErrors?.area ? <span className="mt-1 block text-xs text-red-700">{fieldErrors.area}</span> : null}
             </label>
+            <label className="mt-2 block">
+              <span className="sr-only">Additional directions</span>
+              <div className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3.5 text-sm">
+                <input name="directions" placeholder="Additional directions (optional)" className="w-full bg-transparent text-gray-900 outline-none placeholder:text-gray-500" />
+              </div>
+            </label>
           </section>
         ) : (
           <section className="mt-4 rounded-2xl border border-gray-200 bg-[#F9FBEF] p-4 text-sm text-gray-800">
@@ -332,13 +340,14 @@ export function CheckoutForm({
             </div>
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1 text-gray-700">Delivery Fee <Info className="size-3.5 text-gray-500" aria-hidden="true" /></span>
-              <span className="font-semibold text-gray-900">{fulfilment === "delivery" ? formatGhs(DELIVERY_FEE) : "—"}</span>
+              <span className="font-semibold text-gray-900">{fulfilment === "delivery" ? "To be confirmed" : "—"}</span>
             </div>
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-3 text-lg font-extrabold">
-            <span className="text-gray-900">Total</span>
+            <span className="text-gray-900">{fulfilment === "delivery" ? "Subtotal" : "Total"}</span>
             <span className="text-[#15803D]">{formatGhs(total)}</span>
           </div>
+
         </div>
 
         <div className="mt-4 flex items-center justify-between rounded-2xl bg-[#F4F6EE] px-4 py-3 text-xs font-semibold text-[#14532D]">
@@ -356,6 +365,7 @@ export function CheckoutForm({
         >
           <CreditCard className="size-5" aria-hidden="true" /> {isPending ? "Placing Order..." : "Place Order"}
         </button>
+        <p className="mt-3 text-center text-xs text-gray-600">After placing your order, we&apos;ll contact you to confirm it.</p>
       </form>
     </div>
   );

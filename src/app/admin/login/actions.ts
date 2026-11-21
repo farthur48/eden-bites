@@ -38,7 +38,7 @@ export async function loginAction(
     });
 
     if (error) {
-      return { status: "error", message: "Invalid email or password." };
+      return { status: "error", message: error.message || "Invalid email or password." };
     }
   } catch {
     return {

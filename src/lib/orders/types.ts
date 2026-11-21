@@ -52,6 +52,8 @@ export type OrderConfirmation = {
   notes: string | null;
   items: PricedOrderItem[];
   subtotalPesewas: number;
+  discountPesewas: number;
+  promoCode: string | null;
   deliveryFeePesewas: number | null;
   deliveryFeeStatus: DeliveryFeeStatus;
   totalPesewas: number;

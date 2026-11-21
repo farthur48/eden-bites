@@ -10,7 +10,6 @@ import {
   uploadMenuImage,
   type MenuProductInput,
 } from "@/lib/data/menu-admin";
-import { isAllowedImageUrl } from "@/lib/images";
 
 export type MenuFormState =
   | { status: "idle" }

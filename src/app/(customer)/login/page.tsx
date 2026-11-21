@@ -4,12 +4,13 @@ import { redirect } from "next/navigation";
 import { ShieldCheck, Truck, UtensilsCrossed } from "lucide-react";
 
 import { getCurrentUser } from "@/lib/auth";
+import { getPublicBusinessProfile } from "@/lib/data/settings";
 
 import { CustomerAuthForm } from "./auth-form";
 
 export const metadata: Metadata = {
   title: "Log in",
-  description: "Sign in or create an account at Eden Bites.",
+  description: "Sign in or create an account.",
 };
 
 export default async function CustomerLoginPage({
@@ -17,9 +18,10 @@ export default async function CustomerLoginPage({
 }: {
   searchParams: Promise<{ next?: string }>;
 }) {
-  const user = await getCurrentUser();
+  const [user, profile] = await Promise.all([getCurrentUser(), getPublicBusinessProfile()]);
   if (user) redirect("/account");
   const params = await searchParams;
+  const storeName = profile.settings?.store_name?.trim() || "Eden Bites";
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-white -mb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:mb-0">
@@ -28,7 +30,7 @@ export default async function CustomerLoginPage({
 
       <header className="relative flex items-center justify-between px-6 pt-6">
         <div className="leading-tight">
-          <p className="font-display text-2xl font-bold italic text-[#14532D]">Eden Bites</p>
+          <p className="font-display text-2xl font-bold italic text-[#14532D]">{storeName}</p>
           <p className="text-[11px] font-medium text-gray-700">Life In Every Bite.</p>
         </div>
         <div className="relative -mr-4 h-24 w-28">

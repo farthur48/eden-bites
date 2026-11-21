@@ -19,10 +19,8 @@ function read(): Mode {
 }
 
 export function FulfilmentSelector({
-  address,
   compact = false,
 }: {
-  address?: string | null;
   compact?: boolean;
 }) {
   const [mode, setMode] = useState<Mode>(() => read());
@@ -45,7 +43,7 @@ export function FulfilmentSelector({
   const label = mode === "delivery" ? "Delivery" : "Pickup";
   const detail =
     mode === "delivery"
-      ? address?.trim() || "Set at checkout"
+      ? "Delivery in Kumasi"
       : "Collect in store";
 
   return (
@@ -77,7 +75,7 @@ export function FulfilmentSelector({
           <button type="button" aria-label="Close" className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className="absolute left-0 top-full z-50 mt-1.5 w-56 rounded-xl border border-border bg-white p-1.5 shadow-lg" role="listbox">
             {([
-              { value: "delivery" as const, title: "Delivery", desc: "Delivered to you", icon: Bike },
+              { value: "delivery" as const, title: "Delivery", desc: "Delivery in Kumasi", icon: Bike },
               { value: "pickup" as const, title: "Pickup", desc: "Collect from kitchen", icon: Store },
             ]).map((opt) => {
               const Icon = opt.icon;

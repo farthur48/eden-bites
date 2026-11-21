@@ -115,9 +115,9 @@ export default async function AccountPage() {
         <form action={customerLogoutAction}>
           <button
             type="submit"
-            className="mb-24 mt-2.5 flex w-full items-center gap-3.5 rounded-2xl bg-[#F4F6EE] px-4 py-3 text-left"
+            className="mb-24 mt-2.5 flex w-full items-center gap-3.5 rounded-2xl border border-red-500 bg-[#F4F6EE] px-4 py-3 text-left"
           >
-            <LogOut className="size-5 flex-shrink-0 text-[#14532D]" aria-hidden="true" />
+            <LogOut className="size-5 flex-shrink-0 text-red-600" aria-hidden="true" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-gray-900">Log Out</p>
               <p className="text-xs text-gray-600">Sign out of your account</p>

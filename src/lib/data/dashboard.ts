@@ -29,6 +29,7 @@ const emptySummary: DashboardSummary = {
     pendingDeliveryFees: 0,
     todayOrders: 0,
     todayConfirmedSalesPesewas: 0,
+    totalSalesPesewas: 0,
   },
   recentOrders: [],
   isDbAdmin: false,

@@ -109,6 +109,7 @@ export async function placeOrderAction(
     };
   }
 
+  const promoCode = readField(formData, "promoCode", 40);
   const result = await createOrder({
     customerName,
     phone,
@@ -119,6 +120,7 @@ export async function placeOrderAction(
     area: fulfilmentMethod === "delivery" ? area : null,
     directions: directions || null,
     notes: notes || null,
+    promoCode: promoCode || null,
     idempotencyKey: idempotencyKey || null,
     items: cartResult.items,
   });
@@ -180,11 +182,14 @@ function parseRequestItems(
       return { ok: false, message: "A cart item is not valid." };
     }
 
+    const specialInstructions = typeof record.specialInstructions === "string"
+      ? record.specialInstructions.trim().slice(0, 300) || null
+      : null;
     items.push({
       productId,
       optionIds: optionIds.map((id) => id.slice(0, 80)),
       quantity,
-      specialInstructions: null,
+      specialInstructions,
     });
   }
 

@@ -31,11 +31,10 @@ function statusVariant(status: OrderStatus): BadgeVariant {
 }
 
 const statCards = [
-  { key: "today", label: "Orders Today", icon: ShoppingBag },
-  { key: "new", label: "New Orders", icon: Clock3 },
-  { key: "preparing", label: "Preparing", icon: TrendingUp },
-  { key: "out_for_delivery", label: "Out for delivery", icon: TrendingUp },
-  { key: "completed", label: "Completed", icon: CheckCircle2 },
+  { key: "total", label: "Total Orders Received", icon: ShoppingBag },
+  { key: "today", label: "Orders Received Today", icon: Clock3 },
+  { key: "sales", label: "Total Sales Recorded", icon: TrendingUp },
+  { key: "recent", label: "Recent Orders", icon: CheckCircle2 },
 ] as const;
 
 export default async function AdminOverviewPage({
@@ -56,9 +55,8 @@ export default async function AdminOverviewPage({
           <p className="mt-1 text-sm text-muted">Welcome back. Here&apos;s what&apos;s happening with Eden Bites today.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/orders?status=new" className={buttonStyles({ variant: "accent", size: "sm" })}>New orders</Link>
-          <Link href="/admin/orders?status=preparing" className={buttonStyles({ variant: "outline", size: "sm" })}>Preparing</Link>
-          <Link href="/admin/orders?fees=pending" className={buttonStyles({ variant: "outline", size: "sm" })}>Pending fees</Link>
+          <Link href="/admin/orders" className={buttonStyles({ variant: "accent", size: "sm" })}>View orders</Link>
+          <Link href="/admin/menu" className={buttonStyles({ variant: "outline", size: "sm" })}>Manage menu</Link>
         </div>
       </div>
 
@@ -158,15 +156,13 @@ export default async function AdminOverviewPage({
             {statCards.map((card) => {
               const Icon = card.icon;
               const value =
-                card.key === "today"
-                  ? summary.stats.todayOrders
-                  : card.key === "new"
-                    ? summary.stats.newOrders
-                    : card.key === "preparing"
-                      ? summary.stats.preparing
-                      : card.key === "out_for_delivery"
-                        ? summary.stats.outForDelivery
-                        : summary.stats.completed;
+                card.key === "total"
+                  ? summary.stats.total
+                  : card.key === "today"
+                    ? summary.stats.todayOrders
+                    : card.key === "sales"
+                      ? formatGhs(summary.stats.totalSalesPesewas)
+                      : summary.recentOrders.length;
               return (
                 <div key={card.key} className="rounded-[1.25rem] border border-border/70 bg-white p-5 sm:p-6">
                   <div className="flex items-start justify-between gap-4">

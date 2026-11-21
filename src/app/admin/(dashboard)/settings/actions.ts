@@ -53,6 +53,8 @@ export async function saveSettingsAction(
 
   try {
     const supabase = await createClient();
+    const promoDiscountPercent = Math.min(100, Math.max(0, Number(readText(formData.get("promoDiscountPercent"), 3) || "0") || 0));
+    const promoCode = readText(formData.get("promoCode"), 40).toUpperCase() || null;
     const { error } = await supabase.from("store_settings").upsert({
       id: "main",
       store_name: storeName,
@@ -68,6 +70,9 @@ export async function saveSettingsAction(
         readText(formData.get("pickupInstructions"), 500) || null,
       notify_dashboard: formData.get("notifyDashboard") === "on",
       notify_whatsapp: formData.get("notifyWhatsapp") === "on",
+      promo_enabled: formData.get("promoEnabled") === "on",
+      promo_code: promoCode,
+      promo_discount_percent: promoDiscountPercent,
     });
 
     if (error) {

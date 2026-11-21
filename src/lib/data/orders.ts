@@ -38,6 +38,7 @@ export type OrderStats = {
   pendingDeliveryFees: number;
   todayOrders: number;
   todayConfirmedSalesPesewas: number;
+  totalSalesPesewas: number;
 };
 
 const emptyStats: OrderStats = {
@@ -51,6 +52,7 @@ const emptyStats: OrderStats = {
   pendingDeliveryFees: 0,
   todayOrders: 0,
   todayConfirmedSalesPesewas: 0,
+  totalSalesPesewas: 0,
 };
 
 export async function getOrderStats(): Promise<OrderStats> {
@@ -61,7 +63,7 @@ export async function getOrderStats(): Promise<OrderStats> {
   try {
     const supabase = await createClient();
     const todayStart = startOfTodayInAccraIso();
-    const [ordersResult, feesResult, todayResult, salesResult] = await Promise.all([
+    const [ordersResult, feesResult, todayResult, salesResult, allSalesResult] = await Promise.all([
       supabase.from("orders").select("status"),
       supabase
         .from("orders")
@@ -79,9 +81,13 @@ export async function getOrderStats(): Promise<OrderStats> {
         .eq("status", "completed")
         .eq("payment_status", "paid")
         .gte("created_at", todayStart),
+      supabase
+        .from("orders")
+        .select("total_pesewas, delivery_fee_status")
+        .neq("status", "cancelled"),
     ]);
 
-    if (ordersResult.error || feesResult.error || todayResult.error || salesResult.error) {
+    if (ordersResult.error || feesResult.error || todayResult.error || salesResult.error || allSalesResult.error) {
       return { ...emptyStats, status: "error" };
     }
 
@@ -100,6 +106,9 @@ export async function getOrderStats(): Promise<OrderStats> {
     const todayConfirmedSalesPesewas = (salesResult.data ?? [])
       .filter((row) => row.delivery_fee_status !== "pending")
       .reduce((sum, row) => sum + (row.total_pesewas ?? 0), 0);
+    const totalSalesPesewas = (allSalesResult.data ?? [])
+      .filter((row) => row.delivery_fee_status !== "pending")
+      .reduce((sum, row) => sum + (row.total_pesewas ?? 0), 0);
 
     return {
       status: "ready",
@@ -112,6 +121,7 @@ export async function getOrderStats(): Promise<OrderStats> {
       pendingDeliveryFees: feesResult.count ?? 0,
       todayOrders: todayResult.count ?? 0,
       todayConfirmedSalesPesewas,
+      totalSalesPesewas,
     };
   } catch {
     return { ...emptyStats, status: "error" };
@@ -166,9 +176,11 @@ export async function getRecentOrders(
 export async function getOrders({
   status,
   query,
+  date,
 }: {
   status?: OrderStatus | "all";
   query?: string;
+  date?: string;
 }): Promise<{
   status: "ready" | "setup" | "error";
   orders: AdminOrderListItem[];
@@ -197,6 +209,13 @@ export async function getOrders({
       builder = builder.or(
         `reference.ilike.%${term}%,order_number.ilike.%${term}%,customer_name.ilike.%${term}%`,
       );
+    }
+
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      const start = new Date(`${date}T00:00:00Z`);
+      const end = new Date(start);
+      end.setUTCDate(end.getUTCDate() + 1);
+      builder = builder.gte("created_at", start.toISOString()).lt("created_at", end.toISOString());
     }
 
     const { data, error } = await builder;

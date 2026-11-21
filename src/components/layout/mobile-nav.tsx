@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 
 import { buttonStyles } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 const links = [
   { href: "/", label: "Home" },
@@ -15,13 +14,7 @@ const links = [
   { href: "/#contact", label: "Contact" },
 ];
 
-export function MobileNav({
-  storeLabel,
-  isStoreOpen,
-}: {
-  storeLabel?: string;
-  isStoreOpen?: boolean;
-}) {
+export function MobileNav() {
   const pathname = usePathname();
   const [openPathname, setOpenPathname] = useState<string | null>(null);
   const open = openPathname === pathname;
@@ -59,26 +52,14 @@ export function MobileNav({
             type="button"
             aria-label="Close menu"
             onClick={() => setOpenPathname(null)}
-            className="fixed inset-0 top-[4.5rem] z-40 bg-brand-black/20 backdrop-blur-[2px]"
+            className="fixed inset-0 top-[4.5rem] z-40 bg-black/30 transition-opacity duration-200"
           />
           <div
             id="mobile-nav"
-            className="fixed inset-x-0 top-[4.5rem] z-50 border-b border-border bg-white px-5 py-5 shadow-lg sm:px-8"
+            className="fixed inset-x-0 top-[4.5rem] z-50 border-b border-border bg-white px-5 py-5 shadow-lg transition-all duration-200 sm:px-8"
           >
             <nav className="mx-auto flex max-w-7xl flex-col">
-              {storeLabel ? (
-                <p
-                  className={cn(
-                    "mb-3 inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.14em]",
-                    isStoreOpen
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                      : "border-amber-200 bg-amber-50 text-amber-800",
-                  )}
-                >
-                  <span className={cn("size-1.5 rounded-full", isStoreOpen ? "bg-emerald-500" : "bg-amber-500")} />
-                  {storeLabel}
-                </p>
-              ) : null}
+
               {links.map((link) => (
                 <Link
                   key={link.href}

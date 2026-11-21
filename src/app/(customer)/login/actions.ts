@@ -45,7 +45,10 @@ export async function customerSignUpAction(
   if (!data.session) {
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) {
-      return { status: "error", message: "Account created. Please sign in." };
+      const message = /confirm/i.test(signInError.message ?? "")
+        ? "Account created. Confirm your email, then sign in."
+        : signInError.message || "Account created. Please sign in.";
+      return { status: "error", message };
     }
   }
 
@@ -68,7 +71,7 @@ export async function customerLoginAction(
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
-    return { status: "error", message: "Invalid email or password." };
+    return { status: "error", message: error.message || "Invalid email or password." };
   }
 
   redirect(next);

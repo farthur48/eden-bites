@@ -112,7 +112,7 @@ export async function updateDeliveryFeeAction(formData: FormData) {
   const supabase = await createClient();
   const { data: order, error } = await supabase
     .from("orders")
-    .select("id, fulfilment_method, subtotal_pesewas")
+    .select("id, fulfilment_method, subtotal_pesewas, discount_pesewas")
     .eq("id", id)
     .maybeSingle();
 
@@ -124,7 +124,7 @@ export async function updateDeliveryFeeAction(formData: FormData) {
     redirect(`/admin/orders/${id}?fee=not-delivery`);
   }
 
-  const finalTotal = order.subtotal_pesewas + feePesewas;
+  const finalTotal = Math.max(0, order.subtotal_pesewas - (order.discount_pesewas ?? 0) + feePesewas);
   const { error: updateError } = await supabase
     .from("orders")
     .update({
@@ -153,7 +153,7 @@ export async function resetDeliveryFeeAction(formData: FormData) {
   const supabase = await createClient();
   const { data: order } = await supabase
     .from("orders")
-    .select("id, fulfilment_method, subtotal_pesewas")
+    .select("id, fulfilment_method, subtotal_pesewas, discount_pesewas")
     .eq("id", id)
     .maybeSingle();
 
@@ -166,7 +166,7 @@ export async function resetDeliveryFeeAction(formData: FormData) {
     .update({
       delivery_fee_pesewas: 0,
       delivery_fee_status: "pending",
-      total_pesewas: order.subtotal_pesewas,
+      total_pesewas: Math.max(0, order.subtotal_pesewas - (order.discount_pesewas ?? 0)),
     })
     .eq("id", id);
 
