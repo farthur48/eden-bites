@@ -1,4 +1,4 @@
-# Eden Bites — Ordering & Admin
+# Eden Bites ï¿½ Ordering & Admin
 
 Production-ready storefront, checkout and admin dashboard for the Eden Bites
 food ordering platform.
@@ -34,12 +34,12 @@ Open http://localhost:3000.
 | NEXT_PUBLIC_STORE_OPEN | Public | Fallback open/closed state when settings are unavailable |
 | NEXT_PUBLIC_STORE_NOTE | Public | Fallback closed message |
 | NEXT_PUBLIC_CONTACT_* | Public | Fallback contact details when settings are unavailable (PHONE, SMS, EMAIL, ADDRESS, INSTAGRAM) |
-| SMS_PROVIDER | Server only | SMS provider identifier (`hubtel`) |
-| HUBTEL_CLIENT_ID / HUBTEL_CLIENT_SECRET | Server only | Hubtel SMS credentials (deferred/optional now) |
-| HUBTEL_SMS_BASE_URL | Server only | Hubtel send endpoint (default `https://smsc.hubtel.com/v1/messages/send`) |
-| SMS_SENDER_ID | Server only | Sender ID shown on SMS (default EdenBites) |
-| SMS_BUSINESS_TO | Server only | Kitchen/owner recipient number (international digits, e.g. 233594528883) |
-| SMS_NOTIFICATIONS_ENABLED | Server only | Set `true` to enable automated Hubtel SMS delivery attempts |
+| SMS_PROVIDER | Server only | SMS provider identifier (`sasusync`) |
+| SASUSYNC_API_KEY | Server only | SasuSync API key used in `X-API-Key` header |
+| SASUSYNC_BASE_URL | Server only | SasuSync base URL (default `https://sms.sasusync.com`) |
+| SMS_SENDER_ID | Server only | Approved SasuSync sender ID (default EdenBites, max 11 chars) |
+| SMS_BUSINESS_TO | Server only | Kitchen/owner recipient number (international digits, e.g. 233500818829) |
+| SMS_NOTIFICATIONS_ENABLED | Server only | Set `true` to enable automated SasuSync SMS delivery attempts |
 | EMAIL_NOTIFICATIONS_ENABLED | Server only | Set `true` to enable automated Gmail SMTP email delivery attempts |
 | GMAIL_USER / GMAIL_APP_PASSWORD | Server only | Gmail account and app password for SMTP (e.g. `arthurfestus00@gmail.com`) |
 | EMAIL_FROM / EMAIL_BUSINESS_TO | Server only | Email sender and admin recipient addresses |
@@ -58,7 +58,7 @@ preferences are managed from **Admin ? Settings** after the migrations run.
    - supabase/migrations/0004_phase4_admin.sql
    - supabase/migrations/0005_notifications.sql
    - supabase/migrations/0006_sms_notifications.sql (SMS notification channels)
-   - supabase/migrations/0007_notifications_hubtel_gmail_out_for_delivery.sql (`out_for_delivery` status + email/SMS channels for Hubtel & Gmail flow)
+   - supabase/migrations/0007_notifications_sms_gmail_out_for_delivery.sql (`out_for_delivery` status + email/SMS notification channels)
 3. Create the owner account in **Authentication ? Users**.
 4. Add that email to ADMIN_EMAILS.
 5. Promote the account to a database admin:
@@ -142,9 +142,9 @@ oindex; keep links private.
 - Server-side email via Nodemailer + Gmail SMTP (`src/lib/notifications/service.ts`, `GMAIL_USER`/`GMAIL_APP_PASSWORD`).
 - Configured to use `arthurfestus00@gmail.com` by default in env templates; requires a valid Google app password and `EMAIL_NOTIFICATIONS_ENABLED=true`.
 
-### SMS (Hubtel, deferred)
-- SMS integration targets **Hubtel** (`HUBTEL_CLIENT_ID`/`HUBTEL_CLIENT_SECRET`), but is deferred until credentials are provided.
-- With SMS disabled/misconfigured, SMS notifications are skipped/tracked and orders/status updates still succeed.
+### SMS (SasuSync)
+- SMS integration uses **SasuSync** (`SASUSYNC_API_KEY`, `X-API-Key` auth) via `POST /api/v1/send`.
+- `SMS_SENDER_ID` must be an approved SasuSync sender ID. With SMS disabled/misconfigured, SMS notifications are skipped/tracked and orders/status updates still succeed.
 
 ### Reliability & security
 - Orders/status updates save independently of notification delivery; failures do not create duplicate orders or block transitions.
@@ -155,7 +155,7 @@ oindex; keep links private.
 ## Outstanding items / manual steps
 
 - **Apply migration:** run supabase/migrations/0006_sms_notifications.sql in Supabase SQL editor (required for SMS notification channels).
-- **Enable automated SMS:** add a valid SMS_API_KEY (Termii), verify sender/recipient, set SMS_NOTIFICATIONS_ENABLED=true, and test end-to-end.
+- **Enable automated SMS:** add a valid `SASUSYNC_API_KEY`, use an approved `SMS_SENDER_ID`, verify `SMS_BUSINESS_TO`, set `SMS_NOTIFICATIONS_ENABLED=true`, and test end-to-end.
 - **Production deploy:** configure Netlify env vars, Supabase Auth redirect URLs, storage, and verify /api/health + live flows.
 - **Live QA:** full customer/admin journey, store open/closed behavior, pricing/fees/payment states, realtime/fallback notifications, retries, responsive devices, and accessibility/performance.
 - **Store availability:** store_settings.is_open may be alse in the live DB; open from Admin ? Settings/Dashboard when ready.

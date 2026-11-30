@@ -2,7 +2,7 @@ import "server-only";
 
 import nodemailer from "nodemailer";
 
-import { formatDateTime, formatGhs, formatOrderStatus, formatPaymentMethod } from "@/lib/format";
+import { formatDateTime, formatOrderStatus, formatPaymentMethod } from "@/lib/format";
 import type { OrderConfirmation } from "@/lib/orders/types";
 import { getEmailServerConfig, getSmsServerConfig, normalizePhone } from "@/lib/env.server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -121,7 +121,7 @@ function buildSmsRow(
     event,
     status: reason ? ("skipped" as const) : ("pending" as const),
     recipient,
-    provider: "hubtel",
+    provider: "sasusync",
     payload: payload as unknown as Json,
     attempt_count: 0,
     max_attempts: 5,
@@ -214,11 +214,11 @@ async function deliverSms(row: NotificationRow): Promise<"sent" | "failed" | "sk
   const config = getSmsServerConfig();
   const now = new Date().toISOString();
   if (!config) {
-    await supabase.from("order_notifications").update({ status: "skipped", provider: "hubtel", error_message: "SMS notifications are not configured.", updated_at: now } as never).eq("id", row.id);
+    await supabase.from("order_notifications").update({ status: "skipped", provider: "sasusync", error_message: "SMS notifications are not configured.", updated_at: now } as never).eq("id", row.id);
     return "skipped";
   }
   if (!row.recipient) {
-    await supabase.from("order_notifications").update({ status: "skipped", provider: "hubtel", error_message: "SMS recipient is missing.", updated_at: now } as never).eq("id", row.id);
+    await supabase.from("order_notifications").update({ status: "skipped", provider: "sasusync", error_message: "SMS recipient is missing.", updated_at: now } as never).eq("id", row.id);
     return "skipped";
   }
   if (row.attempt_count >= row.max_attempts) {
@@ -229,29 +229,34 @@ async function deliverSms(row: NotificationRow): Promise<"sent" | "failed" | "sk
 
   try {
     const message = buildSmsMessageFromPayload(row.payload, row.channel);
-    const url = new URL(config.baseUrl);
-    url.searchParams.set("clientid", config.clientId);
-    url.searchParams.set("clientsecret", config.clientSecret);
-    url.searchParams.set("from", config.senderId);
-    url.searchParams.set("to", row.recipient);
-    url.searchParams.set("content", message.slice(0, 1600));
-
-    const response = await fetch(url.toString(), { method: "GET" });
+    const response = await fetch(`${config.baseUrl}/api/v1/send`, {
+      method: "POST",
+      headers: {
+        "X-API-Key": config.apiKey,
+        "Content-Type": "application/json",
+        "Idempotency-Key": row.id,
+      },
+      body: JSON.stringify({
+        sender: config.senderId,
+        recipients: [row.recipient],
+        message: message.slice(0, 650),
+      }),
+    });
     const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!response.ok) return await markFailed(row, sanitizeProviderError(data) || `Hubtel SMS error (${response.status})`, "hubtel");
-
-    const status = String(data.status ?? data.Status ?? "").toLowerCase();
-    if (status && status !== "0" && !status.includes("success") && !status.includes("ok")) {
-      return await markFailed(row, sanitizeProviderError(data) || `Hubtel SMS status: ${status}`, "hubtel");
+    if (!response.ok) {
+      return await markFailed(row, sanitizeProviderError(data) || `SasuSync SMS error (${response.status})`, "sasusync");
     }
 
-    const providerMessageId =
-      typeof data.messageId === "string" ? data.messageId :
-      typeof data.MessageId === "string" ? data.MessageId : null;
-    await markSent(row, "hubtel", providerMessageId);
+    const success = data.success === true;
+    const taskId = getSasuSyncTaskId(data);
+    if (!success) {
+      return await markFailed(row, sanitizeProviderError(data) || "SasuSync SMS send failed.", "sasusync");
+    }
+
+    await markSent(row, "sasusync", taskId);
     return "sent";
   } catch (error) {
-    return await markFailed(row, safeError(error), "hubtel");
+    return await markFailed(row, safeError(error), "sasusync");
   }
 }
 
@@ -343,20 +348,24 @@ async function markFailed(row: NotificationRow, message: string, provider: strin
   return "failed";
 }
 
+function formatSmsMoney(pesewas: number): string {
+  return `GHS ${(pesewas / 100).toFixed(2)}`;
+}
+
 function buildPayload(confirmation: OrderConfirmation, event: OrderEvent) {
   const lines = confirmation.items.map((item) => {
     const details: string[] = [];
     if (item.options.length > 0) details.push(`Customizations: ${item.options.map((o) => `${o.groupName}: ${o.optionName}`).join(", ")}`);
     if (item.specialInstructions) details.push(`Instructions: ${item.specialInstructions}`);
     const suffix = details.length > 0 ? ` (${details.join("; ")})` : "";
-    return `${item.quantity} x ${item.productName}${suffix} - ${formatGhs(item.lineTotalPesewas)}`;
+    return `${item.quantity} x ${item.productName}${suffix} - ${formatSmsMoney(item.lineTotalPesewas)}`;
   });
   const feeStatus =
     confirmation.deliveryFeeStatus === "pending"
       ? "Pending"
       : confirmation.deliveryFeeStatus === "not_required"
         ? "Not required"
-        : "Confirmed (" + formatGhs(confirmation.deliveryFeePesewas ?? 0) + ")";
+        : "Confirmed (" + formatSmsMoney(confirmation.deliveryFeePesewas ?? 0) + ")";
   const title =
     event === "order_placed" ? "Order placed" :
     event === "order_out_for_delivery" ? "Order out for delivery" : "Order delivered";
@@ -380,9 +389,9 @@ function buildPayload(confirmation: OrderConfirmation, event: OrderEvent) {
     `Payment: ${formatPaymentMethod(confirmation.paymentMethod)} (${confirmation.paymentStatus})`,
     "Ordered meals:",
     ...lines.map((l) => "- " + l),
-    `Order subtotal: ${formatGhs(confirmation.subtotalPesewas)}`,
+    `Order subtotal: ${formatSmsMoney(confirmation.subtotalPesewas)}`,
     `Delivery fee: ${feeStatus}`,
-    `Grand total: ${formatGhs(confirmation.totalPesewas)}`,
+    `Grand total: ${formatSmsMoney(confirmation.totalPesewas)}`,
   ].filter(Boolean) as string[];
 
   const businessMessage = base.join("\n");
@@ -447,7 +456,17 @@ function nextRetryAt(attemptCount: number): string {
   return new Date(Date.now() + minutes * 60_000).toISOString();
 }
 
+function getSasuSyncTaskId(data: Record<string, unknown>): string | null {
+  const nested = isRecord(data.data) ? data.data : null;
+  const value = nested?.task_id ?? nested?.job_id ?? data.task_id ?? data.job_id;
+  if (typeof value === "string" && value.trim()) return value;
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return null;
+}
+
 function sanitizeProviderError(data: Record<string, unknown>): string | null {
+  const detail = data.detail;
+  if (typeof detail === "string" && detail.trim()) return detail.slice(0, 300);
   const err = data.error ?? data.Error ?? data.message ?? data.Message;
   if (typeof err === "object" && err !== null && !Array.isArray(err)) {
     const message = (err as Record<string, unknown>).message;

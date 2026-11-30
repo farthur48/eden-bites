@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { Headphones, ReceiptText } from "lucide-react";
+import { Headphones, MessageCircle, Phone, ReceiptText } from "lucide-react";
 
-export function OrdersView() {
+import { phoneHref, smsHref, type ContactDetails } from "@/lib/site-config";
+
+export function OrdersView({ contact }: { contact: ContactDetails }) {
   return (
     <div className="pb-2">
       <h1 className="mt-2 text-3xl font-extrabold text-[#14532D]">My Orders</h1>
@@ -17,11 +19,10 @@ export function OrdersView() {
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link href="/menu" className="rounded-full bg-[#1E4620] px-5 py-3 text-sm font-bold text-white">Browse menu</Link>
-          <Link href="/#contact" className="rounded-full border border-[#14532D] px-5 py-3 text-sm font-bold text-[#14532D]">Contact us</Link>
         </div>
       </div>
 
-      <div className="mb-24 mt-4 flex items-center justify-between rounded-2xl bg-[#F4F6EE] p-3.5">
+      <div className="mb-24 mt-4 rounded-2xl bg-[#F4F6EE] p-3.5">
         <div className="flex items-center gap-3">
           <div className="border-r border-gray-300 pr-3">
             <Headphones className="size-5 text-[#14532D]" aria-hidden="true" />
@@ -31,9 +32,22 @@ export function OrdersView() {
             <p className="text-xs text-gray-600">Contact our support team</p>
           </div>
         </div>
-        <Link href="/#contact" className="rounded-full border border-[#14532D] bg-white px-4 py-2 text-xs font-bold text-[#14532D]">
-          Get Support
-        </Link>
+        {(contact.sms || contact.phone) ? (
+          <div className="mt-3 flex flex-wrap gap-2 pl-[calc(1.25rem+0.75rem+1px)]">
+            {contact.sms ? (
+              <a href={smsHref(contact.sms)} className="inline-flex items-center gap-1.5 rounded-full border border-[#14532D] bg-white px-4 py-2 text-xs font-bold text-[#14532D]">
+                <MessageCircle className="size-3.5" aria-hidden="true" />
+                Message
+              </a>
+            ) : null}
+            {contact.phone ? (
+              <a href={phoneHref(contact.phone)} className="inline-flex items-center gap-1.5 rounded-full border border-[#14532D] bg-white px-4 py-2 text-xs font-bold text-[#14532D]">
+                <Phone className="size-3.5" aria-hidden="true" />
+                Call
+              </a>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );

@@ -53,7 +53,19 @@ export function CartView({ store }: { store: StoreAvailability }) {
   const [promoSaved, setPromoSaved] = useState(false);
 
   if (!cart.ready) {
-    return <div className="min-h-[40vh]" aria-busy="true" />;
+    return (
+      <div className="pb-24" aria-busy="true">
+        <div className="mt-3 mb-4 flex items-center gap-2.5">
+          <div className="h-10 w-10 animate-pulse rounded-full bg-gray-100" />
+          <div className="h-7 w-32 animate-pulse rounded bg-gray-100" />
+        </div>
+        <div className="space-y-3.5">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-28 animate-pulse rounded-2xl border border-gray-100 bg-gray-50" />
+          ))}
+        </div>
+      </div>
+    );
   }
 
   if (cart.items.length === 0) {

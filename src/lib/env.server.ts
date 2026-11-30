@@ -19,9 +19,8 @@ export function hasServiceRoleKey(): boolean {
 }
 
 export type SmsServerConfig = {
-  provider: "hubtel";
-  clientId: string;
-  clientSecret: string;
+  provider: "sasusync";
+  apiKey: string;
   senderId: string;
   businessTo: string;
   baseUrl: string;
@@ -30,19 +29,17 @@ export type SmsServerConfig = {
 
 export function getSmsServerConfig(): SmsServerConfig | null {
   const enabled = process.env.SMS_NOTIFICATIONS_ENABLED?.trim().toLowerCase() === "true";
-  const clientId = process.env.HUBTEL_CLIENT_ID?.trim() ?? "";
-  const clientSecret = process.env.HUBTEL_CLIENT_SECRET?.trim() ?? "";
+  const apiKey = process.env.SASUSYNC_API_KEY?.trim() || process.env.SMS_API_KEY?.trim() || "";
   const senderId = (process.env.SMS_SENDER_ID?.trim() || "EdenBites").slice(0, 11);
   const rawTo = process.env.SMS_BUSINESS_TO?.trim() || process.env.NEXT_PUBLIC_CONTACT_PHONE?.trim() || "";
   const businessTo = normalizePhone(rawTo);
-  if (!enabled || !clientId || !clientSecret || !businessTo) return null;
+  if (!enabled || !apiKey || !businessTo) return null;
   return {
-    provider: "hubtel",
-    clientId,
-    clientSecret,
+    provider: "sasusync",
+    apiKey,
     senderId,
     businessTo,
-    baseUrl: (process.env.HUBTEL_SMS_BASE_URL?.trim() || "https://smsc.hubtel.com/v1/messages/send").replace(/\/$/, ""),
+    baseUrl: (process.env.SASUSYNC_BASE_URL?.trim() || "https://sms.sasusync.com").replace(/\/$/, ""),
     enabled,
   };
 }

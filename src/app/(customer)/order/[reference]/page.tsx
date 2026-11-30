@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Calendar, Check, Headphones, Home, Info, List } from "lucide-react";
+import { Calendar, Check, Headphones, Home, Info, List, MessageCircle, Phone } from "lucide-react";
 
 import { Container } from "@/components/layout/container";
+import { getPublicBusinessProfile } from "@/lib/data/settings";
 import { formatDateTime, formatGhs, formatOrderStatus, formatPaymentMethod } from "@/lib/format";
 import { getOrderConfirmation } from "@/lib/orders/service";
+import { phoneHref, smsHref } from "@/lib/site-config";
 
 export const dynamic = "force-dynamic";
 
@@ -20,8 +22,12 @@ export default async function OrderReferencePage({
   params: Promise<{ reference: string }>;
 }) {
   const { reference } = await params;
-  const confirmation = await getOrderConfirmation(reference);
+  const [confirmation, profile] = await Promise.all([
+    getOrderConfirmation(reference),
+    getPublicBusinessProfile(),
+  ]);
   if (!confirmation) notFound();
+  const { contact } = profile;
 
   const orderLabel = confirmation.orderNumber || confirmation.reference;
   const feePending = confirmation.fulfilmentMethod === "delivery" && confirmation.deliveryFeeStatus === "pending";
@@ -117,7 +123,7 @@ export default async function OrderReferencePage({
           </Link>
         </div>
 
-        <div className="mt-4 mb-24 flex items-center justify-between rounded-2xl bg-[#F4F6EE] p-3.5">
+        <div className="mt-4 mb-24 rounded-2xl bg-[#F4F6EE] p-3.5">
           <div className="flex items-center gap-3">
             <div className="border-r border-gray-300 pr-3">
               <Headphones className="size-5 text-[#14532D]" aria-hidden="true" />
@@ -127,9 +133,22 @@ export default async function OrderReferencePage({
               <p className="text-xs text-gray-600">Contact our support team</p>
             </div>
           </div>
-          <Link href="/#contact" className="rounded-full border border-[#14532D] bg-white px-4 py-2 text-xs font-bold text-[#14532D]">
-            Get Support
-          </Link>
+          {(contact.sms || contact.phone) ? (
+            <div className="mt-3 flex flex-wrap gap-2 pl-[calc(1.25rem+0.75rem+1px)]">
+              {contact.sms ? (
+                <a href={smsHref(contact.sms)} className="inline-flex items-center gap-1.5 rounded-full border border-[#14532D] bg-white px-4 py-2 text-xs font-bold text-[#14532D]">
+                  <MessageCircle className="size-3.5" aria-hidden="true" />
+                  Message
+                </a>
+              ) : null}
+              {contact.phone ? (
+                <a href={phoneHref(contact.phone)} className="inline-flex items-center gap-1.5 rounded-full border border-[#14532D] bg-white px-4 py-2 text-xs font-bold text-[#14532D]">
+                  <Phone className="size-3.5" aria-hidden="true" />
+                  Call
+                </a>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </Container>
     </section>

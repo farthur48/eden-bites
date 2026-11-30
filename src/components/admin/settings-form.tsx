@@ -52,7 +52,7 @@ export function SettingsForm({ settings }: { settings: StoreSettings | null }) {
                 label="SMS / contact number"
                 name="whatsappNumber"
                 defaultValue={settings?.whatsapp_number ?? ""}
-                placeholder="0594528883"
+                placeholder="0500818829"
                 className="sm:col-span-2"
               />
               <Field

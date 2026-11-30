@@ -1,5 +1,5 @@
 -- Eden Bites Phase 6/7
--- Add out_for_delivery status and extend notification channels for Hubtel SMS + Gmail email.
+-- Add out_for_delivery status and extend notification channels for SMS + Gmail email.
 
 -- Orders: allow out_for_delivery ------------------------------------------------
 alter table public.orders drop constraint if exists orders_status_check;
