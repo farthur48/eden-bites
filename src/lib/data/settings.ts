@@ -1,14 +1,19 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { hasPublicEnv } from "@/lib/env";
 import {
   contactDetails,
   type ContactDetails,
 } from "@/lib/site-config";
+import { parseSiteContent, type SiteContent } from "@/lib/site-content";
 import { createClient } from "@/lib/supabase/server";
 import type { StoreSettings } from "@/types/database";
 
-export async function getBusinessSettings(): Promise<StoreSettings | null> {
+// Header, footer and page bodies all read settings in one request; cache()
+// makes that a single database query per request.
+export const getBusinessSettings = cache(async (): Promise<StoreSettings | null> => {
   if (!hasPublicEnv()) {
     return null;
   }
@@ -29,7 +34,7 @@ export async function getBusinessSettings(): Promise<StoreSettings | null> {
   } catch {
     return null;
   }
-}
+});
 
 export function contactDetailsFromSettings(
   settings: StoreSettings | null,
@@ -53,6 +58,7 @@ export function contactDetailsFromSettings(
 
 export async function getPublicBusinessProfile(): Promise<{
   settings: StoreSettings | null;
+  content: SiteContent;
   contact: ContactDetails;
   pickupInstructions: string | null;
   whatsappNumber: string | null;
@@ -63,6 +69,7 @@ export async function getPublicBusinessProfile(): Promise<{
 
   return {
     settings,
+    content: parseSiteContent(settings?.site_content),
     contact,
     pickupInstructions: clean(settings?.pickup_instructions),
     whatsappNumber: contact.sms,

@@ -67,7 +67,7 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
       <button
         type="submit"
         disabled={isPending}
-        className={buttonStyles({ variant: "accent", size: "lg", className: "w-full" })}
+        className={buttonStyles({ variant: "dark", size: "lg", className: "w-full" })}
       >
         {isPending ? "Signing in..." : "Sign In"}
       </button>

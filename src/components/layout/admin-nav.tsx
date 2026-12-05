@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, LayoutDashboard, LogOut, Settings, UtensilsCrossed } from "lucide-react";
+import { ClipboardList, Globe, LayoutDashboard, LayoutGrid, LogOut, Settings, UtensilsCrossed } from "lucide-react";
 
 import { signOutAction } from "@/app/admin/actions";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,8 @@ const items = [
   { href: "/admin", label: "Dashboard", exact: true, icon: LayoutDashboard },
   { href: "/admin/orders", label: "Orders", icon: ClipboardList },
   { href: "/admin/menu", label: "Menu Management", shortLabel: "Menu", icon: UtensilsCrossed },
+  { href: "/admin/categories", label: "Categories", icon: LayoutGrid },
+  { href: "/admin/website", label: "Website", icon: Globe },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ] as const;
 

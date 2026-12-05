@@ -16,7 +16,7 @@ export default function MenuLoading() {
               <div key={i} className="h-9 w-20 shrink-0 animate-pulse rounded-full bg-gray-100" />
             ))}
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="overflow-hidden rounded-2xl border border-gray-100 bg-white p-2.5">
                 <div className="aspect-[4/3] animate-pulse rounded-xl bg-brand-sand" />

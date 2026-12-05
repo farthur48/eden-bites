@@ -117,7 +117,7 @@ export function MenuExperience({
           </button>
         </div>
       ) : (
-        <div className={cn("grid grid-cols-2", cardVariant === "grid" ? "gap-3" : "gap-3 sm:gap-6")}>
+        <div className={cn("grid grid-cols-2", cardVariant === "grid" ? "gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-5" : "gap-3 sm:gap-6")}>
           {filtered.map((product, index) => (
             <ProductCard
               key={product.id}

@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { buttonStyles } from "@/components/ui/button";
 import { Headphones, MessageCircle, Phone, ReceiptText } from "lucide-react";
 
 import { phoneHref, smsHref, type ContactDetails } from "@/lib/site-config";
@@ -6,7 +8,7 @@ import { phoneHref, smsHref, type ContactDetails } from "@/lib/site-config";
 export function OrdersView({ contact }: { contact: ContactDetails }) {
   return (
     <div className="pb-2">
-      <h1 className="mt-2 text-3xl font-extrabold text-[#14532D]">My Orders</h1>
+      <h1 className="mt-2 text-2xl font-extrabold text-gray-900 lg:text-3xl">My Orders</h1>
       <p className="mt-1 text-sm text-gray-600">Your order confirmation is sent after checkout.</p>
 
       <div className="mt-4 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
@@ -18,7 +20,7 @@ export function OrdersView({ contact }: { contact: ContactDetails }) {
           After you place an order, you&apos;ll receive an acknowledgement and a confirmation page with your order reference. Keep that reference handy if you need support.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Link href="/menu" className="rounded-full bg-[#1E4620] px-5 py-3 text-sm font-bold text-white">Browse menu</Link>
+          <Link href="/menu" className={buttonStyles({ variant: "accent" })}>Browse menu</Link>
         </div>
       </div>
 

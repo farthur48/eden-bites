@@ -8,16 +8,21 @@ import { Container } from "@/components/layout/container";
 import { MenuExperience } from "@/components/menu/menu-experience";
 import { buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { getMenuCategories } from "@/lib/data/categories";
+import { getPublicBusinessProfile } from "@/lib/data/settings";
 import { getMenuProducts } from "@/lib/menu/catalog";
 import { getStoreAvailability } from "@/lib/store/availability";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [menu, store] = await Promise.all([
+  const [menu, store, categories, profile] = await Promise.all([
     getMenuProducts(),
     getStoreAvailability(),
+    getMenuCategories(),
+    getPublicBusinessProfile(),
   ]);
+  const { content } = profile;
   const products = menu.products;
   const heroSlides = (products.filter((p) => p.isFeatured).length > 0
     ? products.filter((p) => p.isFeatured)
@@ -40,7 +45,12 @@ export default async function HomePage() {
       {/* C. Hero Section */}
       <section className="pt-4">
         <Container>
-          <HeroCarousel products={heroSlides} />
+          <HeroCarousel
+            products={heroSlides}
+            title={content.heroTitle}
+            subtitle={content.heroSubtitle}
+            buttonLabel={content.heroButtonLabel}
+          />
           {!store.isOpen ? (
             <p className="mt-3 inline-flex rounded-full bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-900">
               {store.message || "Orders currently paused"}
@@ -52,7 +62,7 @@ export default async function HomePage() {
       {/* D. Food Categories */}
       <section className="pt-5">
         <Container>
-          <CategoryShortcuts />
+          <CategoryShortcuts categories={categories} />
         </Container>
       </section>
 
@@ -88,7 +98,8 @@ export default async function HomePage() {
       </section>
 
       {/* F. Promotional Banner */}
-      <section className="pb-2 pt-5">
+      {content.bannerEnabled ? (
+      <section className="pb-10 pt-6 lg:pb-16 lg:pt-8">
         <Container>
           <div className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-[#143D1D] to-[#1E562A] p-4">
             <div className="flex min-w-0 items-center gap-3">
@@ -107,9 +118,9 @@ export default async function HomePage() {
               </span>
               <div className="min-w-0">
                 <h2 className="text-base font-bold leading-tight text-white">
-                  Cravings? <span className="text-[#A3E635]">We&apos;ve Got You!</span>
+                  {content.bannerTitle} <span className="text-[#A3E635]">{content.bannerHighlight}</span>
                 </h2>
-                <p className="mt-0.5 text-xs leading-snug text-gray-200">Enjoy great meals with fast delivery.</p>
+                <p className="mt-0.5 text-xs leading-snug text-gray-200">{content.bannerText}</p>
               </div>
             </div>
             <Link
@@ -122,6 +133,9 @@ export default async function HomePage() {
           </div>
         </Container>
       </section>
+      ) : (
+        <div className="pb-10 lg:pb-16" />
+      )}
     </div>
   );
 }

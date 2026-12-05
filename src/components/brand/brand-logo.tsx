@@ -4,63 +4,57 @@ import Link from "next/link";
 import { isAllowedImageUrl } from "@/lib/images";
 import { cn } from "@/lib/utils";
 
+export const DEFAULT_LOGO_SRC = "/brand/logo.png";
+
 export function BrandLogo({
   variant = "dark",
   compact = false,
   href = "/",
   logoUrl,
   storeName = "Eden Bites",
+  className,
+  priority = false,
+  imageClassName,
 }: {
   variant?: "dark" | "light";
   compact?: boolean;
   href?: string;
   logoUrl?: string | null;
   storeName?: string;
+  className?: string;
+  priority?: boolean;
+  imageClassName?: string;
 }) {
   const isLight = variant === "light";
-  const logoSrc = isAllowedImageUrl(logoUrl) ? logoUrl : null;
+  const logoSrc = isAllowedImageUrl(logoUrl) ? logoUrl : DEFAULT_LOGO_SRC;
   const name = storeName?.trim() || "Eden Bites";
 
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-2.5 leading-none"
+      className={cn("inline-flex shrink-0 items-center leading-none", className)}
       aria-label={`${name} home`}
     >
-      {logoSrc ? (
+      <span
+        className={cn(
+          "inline-flex items-center justify-center",
+          // The logo has black lettering, so give it a white badge on dark backgrounds.
+          isLight && "rounded-full bg-white p-1 shadow-sm",
+        )}
+      >
         <Image
           src={logoSrc}
           alt={name}
-          width={148}
-          height={52}
+          width={549}
+          height={549}
+          priority={priority}
           className={cn(
             "w-auto object-contain",
-            compact ? "h-10 max-w-36" : "h-12 max-w-40",
+            compact ? "h-10" : "h-16",
+            imageClassName,
           )}
         />
-      ) : (
-        <span className="inline-flex flex-col">
-          <span
-            className={cn(
-              "font-display font-semibold tracking-tight",
-              compact ? "text-xl" : "text-2xl sm:text-[1.7rem]",
-              isLight ? "text-brand-cream" : "text-brand-green",
-            )}
-          >
-            {name}
-          </span>
-          {compact ? null : (
-            <span
-              className={cn(
-                "mt-1.5 text-[0.58rem] font-semibold uppercase tracking-[0.3em]",
-                isLight ? "text-brand-lime" : "text-brand-green/55",
-              )}
-            >
-              Life In Every Bite.
-            </span>
-          )}
-        </span>
-      )}
+      </span>
     </Link>
   );
 }

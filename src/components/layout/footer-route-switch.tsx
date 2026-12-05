@@ -21,7 +21,8 @@ export function FooterRouteSwitch({ footer }: { footer: ReactNode }) {
 
   return (
     <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
-      {shouldHideFooter(pathname) ? null : footer}
+      {/* App-style pages drop the footer on phones, but desktop always gets it. */}
+      {shouldHideFooter(pathname) ? <div className="hidden lg:block">{footer}</div> : footer}
     </div>
   );
 }

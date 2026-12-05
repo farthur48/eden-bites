@@ -101,6 +101,10 @@ export async function saveMenuProductAction(
       .filter(Boolean)
       .slice(0, 8),
     allergenNote: readText(formData.get("allergenNote"), 500),
+    categoryId:
+      formData.get("categoryEnabled") === "1"
+        ? readText(formData.get("categoryId"), 80) || null
+        : undefined,
     optionGroups: optionGroups.groups,
   };
 
@@ -114,6 +118,7 @@ export async function saveMenuProductAction(
   revalidatePath("/menu");
   revalidatePath("/admin");
   revalidatePath("/admin/menu");
+  revalidatePath("/admin/categories");
   revalidatePath(`/admin/menu/${saved.id}`);
 
   redirect(`/admin/menu?saved=${id ? "updated" : "created"}`);

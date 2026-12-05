@@ -185,6 +185,7 @@ export function mapMenuProduct(
     allergenNote:
       product.allergen_note ??
       "Please contact the kitchen if you have a food allergy.",
+    categoryId: product.category_id ?? null,
     optionGroups: productGroups.map((group) => {
       const groupOptions = options
         .filter((option) => option.group_id === group.id && option.is_available !== false)

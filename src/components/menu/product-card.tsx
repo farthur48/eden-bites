@@ -30,8 +30,6 @@ export function ProductCard({
   variant?: "default" | "grid";
 }) {
   const available = isStoreOpen && product.isAvailable;
-  const rating = (product as MenuProduct & { rating?: number; ratingCount?: number }).rating;
-  const ratingCount = (product as MenuProduct & { rating?: number; ratingCount?: number }).ratingCount;
   const href = `/menu/${product.slug || product.id}`;
 
   if (variant === "grid") {
@@ -44,13 +42,13 @@ export function ProductCard({
               alt={product.imageAlt}
               fill
               priority={priority}
-              sizes="(min-width: 640px) 50vw, 45vw"
+              sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 45vw"
               className={cn("object-cover", !available && "grayscale-[25%]")}
             />
-            {typeof rating === "number" ? (
+            {product.isFeatured && available ? (
               <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-gray-900 shadow-sm">
                 <Star className="size-3 fill-[#FACC15] text-[#FACC15]" aria-hidden="true" />
-                {rating.toFixed(1)}{typeof ratingCount === "number" ? ` (${ratingCount >= 1000 ? `${(ratingCount / 1000).toFixed(1).replace(/\.0$/, "")}k` : ratingCount})` : ""}
+                Popular
               </span>
             ) : null}
             {!product.isAvailable ? (

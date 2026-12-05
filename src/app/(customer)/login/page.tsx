@@ -1,8 +1,9 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { ShieldCheck, Truck, UtensilsCrossed } from "lucide-react";
 
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { getCurrentUser } from "@/lib/auth";
 import { getPublicBusinessProfile } from "@/lib/data/settings";
 
@@ -23,51 +24,66 @@ export default async function CustomerLoginPage({
   const params = await searchParams;
   const storeName = profile.settings?.store_name?.trim() || "Eden Bites";
 
+  const trustItems = [
+    { icon: UtensilsCrossed, label: "Delicious Meals" },
+    { icon: Truck, label: "Fast Delivery" },
+    { icon: ShieldCheck, label: "Secure & Reliable" },
+  ];
+
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-white -mb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:mb-0">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-16 h-72 w-72 rounded-full bg-[#F2F8E4]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -left-28 bottom-24 h-72 w-72 rounded-[45%] bg-[#F2F8E4]" />
+    <div className="flex min-h-dvh flex-col bg-white lg:grid lg:grid-cols-2">
+      {/* Desktop photo panel */}
+      <aside className="relative hidden overflow-hidden lg:block">
+        <Image
+          src={profile.content.loginImageUrl}
+          alt=""
+          fill
+          sizes="50vw"
+          className="object-cover"
+          priority
+        />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#0b2711]/90 via-[#0b2711]/30 to-transparent" />
+        <div className="absolute left-10 top-10">
+          <BrandLogo variant="light" logoUrl={profile.settings?.logo_url} storeName={storeName} imageClassName="h-20" priority />
+        </div>
+        <div className="absolute inset-x-10 bottom-10 text-white">
+          <p className="font-display text-4xl font-extrabold leading-tight">{profile.content.loginTitle}</p>
+          <p className="mt-2 max-w-md text-sm text-white/80">{profile.content.loginText}</p>
+          <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-[#A3E635]">
+            {trustItems.map(({ icon: Icon, label }) => (
+              <li key={label} className="inline-flex items-center gap-1.5">
+                <Icon className="size-4" aria-hidden="true" /> {label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
 
-      <header className="relative flex items-center justify-between px-6 pt-6">
-        <div className="leading-tight">
-          <p className="font-display text-2xl font-bold italic text-[#14532D]">{storeName}</p>
-          <p className="text-[11px] font-medium text-gray-700">Life In Every Bite.</p>
-        </div>
-        <div className="relative -mr-4 h-24 w-28">
-          <span className="absolute -left-1 top-2 flex flex-col gap-1" aria-hidden="true">
-            <span className="block h-3 w-0.5 rotate-[-25deg] rounded-full bg-[#A3E635]" />
-            <span className="ml-1 block h-4 w-0.5 rotate-[-10deg] rounded-full bg-[#A3E635]" />
-            <span className="block h-3 w-0.5 rotate-[5deg] rounded-full bg-[#A3E635]" />
-          </span>
-          <Image
-            src="/menu/banku-tilapia.jpg"
-            alt=""
-            fill
-            sizes="7rem"
-            className="rounded-l-full object-cover object-left"
-            priority
-          />
-        </div>
-      </header>
+      <div className="relative flex min-h-dvh flex-col overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#F2F8E4] lg:hidden" />
 
-      <main className="relative flex-1 px-6 pb-2 pt-4">
-        <CustomerAuthForm nextPath={params.next} />
-      </main>
+        <header className="relative flex items-center justify-between px-6 pt-6 lg:hidden">
+          <BrandLogo logoUrl={profile.settings?.logo_url} storeName={storeName} imageClassName="h-16" priority />
+          <div className="relative size-24 overflow-hidden rounded-full shadow-md ring-4 ring-white">
+            <Image src={profile.content.loginImageUrl} alt="" fill sizes="6rem" className="object-cover" priority />
+          </div>
+        </header>
 
-      <footer className="relative mt-8 grid grid-cols-3 divide-x divide-gray-300 bg-[#F4F6EE] px-6 py-4 text-center text-xs font-semibold text-[#14532D]">
-        <div className="flex flex-col items-center gap-1 px-1">
-          <UtensilsCrossed className="size-4" aria-hidden="true" />
-          <span>Delicious Meals</span>
+        <div className="relative flex flex-1 flex-col px-6 pb-6 pt-4 lg:justify-center lg:px-12 lg:py-12">
+          <div className="mx-auto w-full max-w-md">
+            <CustomerAuthForm nextPath={params.next} />
+          </div>
         </div>
-        <div className="flex flex-col items-center gap-1 px-1">
-          <Truck className="size-4" aria-hidden="true" />
-          <span>Fast Delivery</span>
-        </div>
-        <div className="flex flex-col items-center gap-1 px-1">
-          <ShieldCheck className="size-4" aria-hidden="true" />
-          <span>Secure &amp; Reliable</span>
-        </div>
-      </footer>
+
+        <footer className="relative grid grid-cols-3 divide-x divide-gray-300 bg-[#F4F6EE] px-6 py-4 text-center text-xs font-semibold text-[#14532D] lg:hidden">
+          {trustItems.map(({ icon: Icon, label }) => (
+            <div key={label} className="flex flex-col items-center gap-1 px-1">
+              <Icon className="size-4" aria-hidden="true" />
+              <span>{label}</span>
+            </div>
+          ))}
+        </footer>
+      </div>
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Check, Minus, Plus, Star, UtensilsCrossed } from "lucide-react";
+import { ChevronLeft, Check, Clock3, Minus, Plus, UtensilsCrossed } from "lucide-react";
 
 import { addToCart } from "@/lib/cart/store";
 import { createCartItem, MAX_CART_QUANTITY } from "@/lib/cart/cart";
@@ -16,7 +16,7 @@ export function MenuItemDetail({
   product,
   isStoreOpen,
 }: {
-  product: MenuProduct & { rating?: number; ratingCount?: number };
+  product: MenuProduct;
   isStoreOpen: boolean;
 }) {
   const [selections, setSelections] = useState<Record<string, string[]>>(() => getInitialSelections(product));
@@ -39,10 +39,6 @@ export function MenuItemDetail({
   const optionsTotal = selectedOptions.reduce((total, option) => total + option.pricePesewas, 0);
   const unit = product.pricePesewas + optionsTotal;
   const total = unit * qty;
-  const rating = product.rating ?? 4.8;
-  const ratingCount = product.ratingCount ?? 1200;
-  const ratingLabel =
-    ratingCount >= 1000 ? `${(ratingCount / 1000).toFixed(1).replace(/\.0$/, "")}k` : `${ratingCount}`;
   const missingRequired = product.optionGroups.some(
     (group) => group.required && (selections[group.id]?.length ?? 0) < group.minSelections,
   );
@@ -71,9 +67,10 @@ export function MenuItemDetail({
   }
 
   return (
-    <div className="bg-white pb-[calc(9.5rem+env(safe-area-inset-bottom))] lg:pb-0">
-      <div className="relative h-[280px] w-full bg-brand-sand">
-        <Image src={product.imageUrl} alt={product.imageAlt} fill priority sizes="100vw" className="object-cover" />
+    <div className="bg-white lg:mx-auto lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8 lg:py-10">
+      <div className="lg:sticky lg:top-28">
+      <div className="relative h-[280px] w-full bg-brand-sand lg:aspect-[4/3] lg:h-auto lg:overflow-hidden lg:rounded-3xl">
+        <Image src={product.imageUrl} alt={product.imageAlt} fill priority sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
         <Link
           href="/menu"
           aria-label="Back to menu"
@@ -82,17 +79,24 @@ export function MenuItemDetail({
           <ChevronLeft className="size-5" />
         </Link>
       </div>
+      </div>
 
-      <div className="px-4 pb-4">
-        <div className="mt-4 flex items-start justify-between gap-3">
-          <h1 className="text-2xl font-extrabold text-gray-900">{product.name}</h1>
-          <p className="shrink-0 text-2xl font-extrabold text-[#15803D]">{formatGhs(product.pricePesewas)}</p>
+      <div className="px-4 pb-4 lg:px-0 lg:pb-0">
+        <div className="mt-4 flex items-start justify-between gap-3 lg:mt-0">
+          <h1 className="text-2xl font-extrabold text-gray-900 lg:text-3xl">{product.name}</h1>
+          <p className="shrink-0 text-2xl font-extrabold text-[#15803D] lg:text-3xl">{formatGhs(product.pricePesewas)}</p>
         </div>
-        <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-gray-700">
-          <Star className="size-4 fill-[#FACC15] text-[#FACC15]" aria-hidden="true" />
-          {rating.toFixed(1)} <span className="font-medium text-gray-500">({ratingLabel} reviews)</span>
-        </p>
-        <p className="mt-2 text-sm text-gray-600">
+        {product.tagline || product.prepMinutes ? (
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-gray-700">
+            {product.tagline ? <span>{product.tagline}</span> : null}
+            {product.prepMinutes ? (
+              <span className="inline-flex items-center gap-1 font-medium text-gray-500">
+                <Clock3 className="size-3.5" aria-hidden="true" /> {product.prepMinutes} min
+              </span>
+            ) : null}
+          </p>
+        ) : null}
+        <p className="mt-2 text-sm leading-6 text-gray-600">
           {product.description || "Freshly prepared with quality ingredients, served hot and full of flavor."}
         </p>
 
@@ -173,7 +177,7 @@ export function MenuItemDetail({
           <p className="mt-1 text-xs text-gray-500">{specialInstructions.length}/300</p>
         </section>
 
-        <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-6 border-t border-gray-100 bg-white/98 px-4 pb-3 pt-3 backdrop-blur lg:bottom-0">
+        <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-6 border-t border-gray-100 bg-white/98 px-4 pb-3 pt-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:backdrop-blur-none">
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-4 rounded-full bg-gray-100 px-3 py-2.5">
               <button
@@ -221,7 +225,7 @@ export function MenuItemDetail({
           ) : null}
         </div>
 
-        <div className="mb-20 mt-4 flex items-center justify-center gap-2 rounded-xl border border-[#14532D]/10 bg-[#F5F7EE]/40 px-3 py-2 text-[11px] font-medium text-[#14532D]/75">
+        <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-[#14532D]/10 bg-[#F5F7EE]/40 px-3 py-2 text-[11px] font-medium text-[#14532D]/75">
           <Check className="size-3.5" aria-hidden="true" />
           <span>Freshly prepared</span>
           <span className="text-[#14532D]/35" aria-hidden="true">•</span>

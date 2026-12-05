@@ -144,8 +144,8 @@ export function SettingsForm({ settings }: { settings: StoreSettings | null }) {
               Business logo
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-muted">
-              Upload the official logo. It is used in your business settings and
-              can be wired into the storefront without redesigning it.
+              Shown in the website header, footer and login page. Leave empty
+              to use the built-in Eden Bites logo.
             </p>
 
             <div className="mt-4 flex min-h-28 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-brand-green/20 bg-brand-cream p-4">

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 const items = [
   { href: "/", label: "Home", icon: Home, match: (p: string) => p === "/" },
   { href: "/menu", label: "Menu", icon: LayoutGrid, match: (p: string) => p.startsWith("/menu") },
-  { href: "/orders", label: "Orders", icon: ClipboardList, match: (p: string) => p.startsWith("/orders") || p.startsWith("/order/") || p === "/cart" || p === "/order-confirmation" },
+  { href: "/orders", label: "Orders", icon: ClipboardList, match: (p: string) => p.startsWith("/orders") || p.startsWith("/order/") || p === "/order-confirmation" },
   { href: "/account", label: "Account", icon: UserRound, match: (p: string) => p.startsWith("/account") },
 ];
 

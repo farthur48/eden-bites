@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useActionState, useEffect, useState } from "react";
 import Image from "next/image";
@@ -20,6 +20,7 @@ import {
   User,
 } from "lucide-react";
 
+import { buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   getCartLineTotal,
@@ -114,7 +115,7 @@ export function CheckoutForm({
         eyebrow="Checkout"
         title="Your cart is empty"
         description="Add a meal from the menu before checking out."
-        action={<Link href="/menu" className="inline-flex rounded-2xl bg-[#14532D] px-5 py-3 text-sm font-bold text-white">Browse the menu</Link>}
+        action={<Link href="/menu" className={buttonStyles({ variant: "accent" })}>Browse menu</Link>}
       />
     );
   }
@@ -144,7 +145,7 @@ export function CheckoutForm({
           <ChevronLeft className="size-5" />
         </button>
         <div>
-          <h1 className="text-2xl font-extrabold text-gray-900">Checkout</h1>
+          <h1 className="text-2xl font-extrabold text-gray-900 lg:text-3xl">Checkout</h1>
           <p className="text-xs text-gray-600">Complete your order securely</p>
         </div>
       </div>

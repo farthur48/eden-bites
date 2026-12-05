@@ -33,6 +33,39 @@ export type Database = {
         };
         Relationships: [];
       };
+      categories: {
+        Row: {
+          id: string;
+          name: string;
+          slug: string;
+          image_url: string | null;
+          sort_order: number;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          slug: string;
+          image_url?: string | null;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          slug?: string;
+          image_url?: string | null;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       products: {
         Row: {
           id: string;
@@ -50,6 +83,7 @@ export type Database = {
           prep_minutes: number;
           tags: string[];
           allergen_note: string | null;
+          category_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -69,6 +103,7 @@ export type Database = {
           prep_minutes?: number;
           tags?: string[];
           allergen_note?: string | null;
+          category_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -88,6 +123,7 @@ export type Database = {
           prep_minutes?: number;
           tags?: string[];
           allergen_note?: string | null;
+          category_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -189,6 +225,7 @@ export type Database = {
           promo_enabled: boolean;
           promo_code: string | null;
           promo_discount_percent: number;
+          site_content: Json;
           updated_at: string;
         };
         Insert: {
@@ -208,6 +245,7 @@ export type Database = {
           promo_enabled?: boolean;
           promo_code?: string | null;
           promo_discount_percent?: number;
+          site_content?: Json;
           updated_at?: string;
         };
         Update: {
@@ -227,6 +265,7 @@ export type Database = {
           promo_enabled?: boolean;
           promo_code?: string | null;
           promo_discount_percent?: number;
+          site_content?: Json;
           updated_at?: string;
         };
         Relationships: [];
@@ -468,6 +507,7 @@ export type Database = {
 };
 
 export type Product = Database["public"]["Tables"]["products"]["Row"];
+export type Category = Database["public"]["Tables"]["categories"]["Row"];
 export type ProductOptionGroup =
   Database["public"]["Tables"]["product_option_groups"]["Row"];
 export type ProductOption =

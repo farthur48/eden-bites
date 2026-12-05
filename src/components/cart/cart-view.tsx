@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
 import Link from "next/link";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -18,6 +19,8 @@ import {
   Truck,
 } from "lucide-react";
 
+import { buttonStyles } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   getCartLineTotal,
   getCartSubtotal,
@@ -81,16 +84,14 @@ export function CartView({ store }: { store: StoreAvailability }) {
             >
               <ChevronLeft className="size-5 text-gray-900" />
             </button>
-            <h1 className="text-2xl font-extrabold text-gray-900">Your Cart</h1>
+            <h1 className="text-2xl font-extrabold text-gray-900 lg:text-3xl">Your Cart</h1>
           </div>
         </div>
-        <div className="rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-sm">
-          <p className="font-display text-lg font-bold text-brand-green-deep">Your cart is empty</p>
-          <p className="mt-1 text-sm text-muted">Add a meal from the menu to get started.</p>
-          <Link href="/menu" className="mt-4 inline-flex rounded-2xl bg-[#1E4620] px-5 py-3 text-sm font-bold text-white">
-            Browse menu
-          </Link>
-        </div>
+        <EmptyState
+          title="Your cart is empty"
+          description="Add a meal from the menu to get started."
+          action={<Link href="/menu" className={buttonStyles({ variant: "accent" })}>Browse menu</Link>}
+        />
       </div>
     );
   }
@@ -109,7 +110,7 @@ export function CartView({ store }: { store: StoreAvailability }) {
           >
             <ChevronLeft className="size-5 text-gray-900" />
           </button>
-          <h1 className="text-2xl font-extrabold text-gray-900">Your Cart</h1>
+          <h1 className="text-2xl font-extrabold text-gray-900 lg:text-3xl">Your Cart</h1>
         </div>
         <button
           type="button"

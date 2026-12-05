@@ -48,6 +48,7 @@ export type MenuEditorProduct = {
   prep_minutes: number;
   tags: string[];
   allergen_note: string | null;
+  category_id?: string | null;
   groups: Array<{
     id: string;
     name: string;
@@ -67,7 +68,16 @@ export type MenuEditorProduct = {
 
 const initialState: MenuFormState = { status: "idle" };
 
-export function MenuForm({ product }: { product?: MenuEditorProduct }) {
+export type MenuFormCategory = { id: string; name: string; isActive: boolean };
+
+export function MenuForm({
+  product,
+  categories,
+}: {
+  product?: MenuEditorProduct;
+  /** null when the categories table does not exist yet (migration 0009 not run). */
+  categories: MenuFormCategory[] | null;
+}) {
   const [state, formAction, isPending] = useActionState(
     saveMenuProductAction,
     initialState,
@@ -243,6 +253,31 @@ export function MenuForm({ product }: { product?: MenuEditorProduct }) {
                 min="0"
                 defaultValue={product?.sort_order ?? 0}
               />
+              {categories ? (
+                <label className="block sm:col-span-2">
+                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-green/60">
+                    Category
+                  </span>
+                  <input type="hidden" name="categoryEnabled" value="1" />
+                  <select
+                    name="categoryId"
+                    defaultValue={product?.category_id ?? ""}
+                    className="mt-1.5 h-11 w-full rounded-xl border border-brand-green/15 bg-brand-white px-3 text-sm text-brand-green focus:border-brand-green focus:outline-none focus:ring-2 focus:ring-brand-green/15"
+                  >
+                    <option value="">No category</option>
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                        {category.isActive ? "" : " (hidden)"}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="mt-1 block text-[0.65rem] text-muted">
+                    Manage categories and their pictures under{" "}
+                    <Link href="/admin/categories" className="font-semibold underline">Categories</Link>.
+                  </span>
+                </label>
+              ) : null}
               <Field
                 label="Tags (comma separated)"
                 name="tags"

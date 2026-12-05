@@ -3,13 +3,19 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 import { MenuForm } from "@/components/admin/menu-form";
+import { getAdminCategories } from "@/lib/data/categories";
 
 export const metadata: Metadata = {
   title: "Add meal",
   robots: { index: false, follow: false },
 };
 
-export default function NewMenuProductPage() {
+export default async function NewMenuProductPage() {
+  const categoryResult = await getAdminCategories();
+  const categories =
+    categoryResult.status === "ready"
+      ? categoryResult.categories.map((c) => ({ id: c.id, name: c.name, isActive: c.is_active }))
+      : null;
   return (
     <div className="space-y-6">
       <div>
@@ -26,7 +32,7 @@ export default function NewMenuProductPage() {
           Create a new menu item with pricing, image, and customization options.
         </p>
       </div>
-      <MenuForm />
+      <MenuForm categories={categories} />
     </div>
   );
 }

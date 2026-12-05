@@ -40,6 +40,7 @@ export const menuProducts: MenuProduct[] = [
     tags: ["Charcoal grilled", "Made to order", "House favourite"],
     allergenNote:
       "Contains fish. Prepared in a kitchen that also handles shellfish, peanuts and gluten.",
+    categoryId: null,
     optionGroups: [
       {
         id: "spice",
@@ -107,6 +108,7 @@ export const menuProducts: MenuProduct[] = [
     tags: ["Charcoal grilled", "Tangy & bright", "Made to order"],
     allergenNote:
       "Contains fish. Prepared in a kitchen that also handles shellfish, peanuts and gluten.",
+    categoryId: null,
     optionGroups: [
       {
         id: "spice",

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Container } from "@/components/layout/container";
 import { MenuPageExperience } from "@/components/menu/menu-page-experience";
+import { getMenuCategories } from "@/lib/data/categories";
 import { getMenuProducts } from "@/lib/menu/catalog";
 import { getStoreAvailability } from "@/lib/store/availability";
 
@@ -26,9 +27,10 @@ export default async function MenuPage({
   searchParams: Promise<{ q?: string; category?: string }>;
 }) {
   const params = await searchParams;
-  const [menu, store] = await Promise.all([
+  const [menu, store, categories] = await Promise.all([
     getMenuProducts(),
     getStoreAvailability(),
+    getMenuCategories(),
   ]);
 
   return (
@@ -38,6 +40,7 @@ export default async function MenuPage({
           <MenuPageExperience
             key={`${params.q ?? ""}|${params.category ?? ""}`}
             products={menu.products}
+            categories={categories}
             store={store}
             initialQuery={params.q ?? ""}
             initialCategory={params.category ?? ""}

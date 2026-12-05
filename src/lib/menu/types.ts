@@ -32,6 +32,7 @@ export type MenuProduct = {
   serves: string;
   tags: string[];
   allergenNote: string;
+  categoryId: string | null;
   optionGroups: MenuOptionGroup[];
 };
 
@@ -41,4 +42,11 @@ export type SelectedMenuOption = {
   optionId: string;
   optionName: string;
   pricePesewas: number;
+};
+
+export type MenuCategory = {
+  id: string;
+  slug: string;
+  name: string;
+  imageUrl: string;
 };

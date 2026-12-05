@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { MenuForm } from "@/components/admin/menu-form";
 import { buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { getAdminCategories } from "@/lib/data/categories";
 import { getAdminMenuProduct } from "@/lib/data/menu-admin";
 import { hasPublicEnv } from "@/lib/env";
 
@@ -36,6 +37,11 @@ export default async function EditMenuProductPage({
   }
 
   const product = await getAdminMenuProduct(id);
+  const categoryResult = await getAdminCategories();
+  const categories =
+    categoryResult.status === "ready"
+      ? categoryResult.categories.map((c) => ({ id: c.id, name: c.name, isActive: c.is_active }))
+      : null;
 
   if (!product) {
     notFound();
@@ -68,7 +74,7 @@ export default async function EditMenuProductPage({
         </Link>
       </div>
 
-      <MenuForm product={product} />
+      <MenuForm product={product} categories={categories} />
     </div>
   );
 }

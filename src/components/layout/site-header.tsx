@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ChefHat, MapPin, Settings } from "lucide-react";
+import { MapPin, Settings } from "lucide-react";
 
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { CartLink } from "@/components/cart/cart-link";
 import { Container } from "@/components/layout/container";
 import { HideOnAccount, ShowOnAccount } from "@/components/layout/account-route-visibility";
@@ -12,7 +13,7 @@ import { getPublicBusinessProfile } from "@/lib/data/settings";
 
 export async function SiteHeader() {
   const profile = await getPublicBusinessProfile();
-  const location = "Kumasi";
+  const location = profile.content.deliveryArea;
   const storeName = profile.settings?.store_name?.trim() || "Eden Bites";
 
   return (
@@ -20,19 +21,11 @@ export async function SiteHeader() {
       <Container className="flex h-14 items-center justify-between gap-2 lg:h-20">
         <div className="flex min-w-0 items-center gap-2 lg:hidden">
           <MobileNav />
-          <Link href="/" className="flex shrink-0 flex-col leading-none" aria-label={`${storeName} home`}>
-            <span className="relative inline-flex items-end pr-1">
-              <ChefHat className="absolute -top-2.5 left-0 size-4 text-[#14532D]" strokeWidth={2.2} aria-hidden="true" />
-              <span className="pl-3 font-display text-[1.35rem] font-semibold italic tracking-tight text-[#84CC16]" style={{ fontFamily: "var(--font-manrope), ui-sans-serif, system-ui, sans-serif" }}>
-                {storeName}
-              </span>
-            </span>
-            <span className="mt-0.5 pl-3 text-[0.5rem] font-medium tracking-wide text-black">Life In Every Bite.</span>
-          </Link>
+          <BrandLogo href="/" logoUrl={profile.settings?.logo_url} storeName={storeName} imageClassName="h-12" priority />
         </div>
 
         <div className="hidden min-w-0 items-center gap-4 lg:flex">
-          <Link href="/" className="font-display text-2xl font-semibold text-brand-green">{storeName}</Link>
+          <BrandLogo href="/" logoUrl={profile.settings?.logo_url} storeName={storeName} imageClassName="h-[4.5rem]" priority />
         </div>
 
         <HideOnCart className="flex flex-1 justify-center px-1 lg:hidden">

@@ -6,86 +6,40 @@ import { usePathname, useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 
 import { ProductCard } from "@/components/menu/product-card";
-import type { MenuProduct } from "@/lib/menu/types";
+import type { MenuCategory, MenuProduct } from "@/lib/menu/types";
 import type { StoreAvailability } from "@/lib/store/availability";
 import { cn } from "@/lib/utils";
 
-const categoryTabs = [
-  { key: "rice", label: "Rice", image: "/categories/rice.jpg" },
-  { key: "local-meals", label: "Local Meals", image: "/categories/local-meals.jpg" },
-  { key: "chicken", label: "Chicken", image: "/categories/chicken.jpg" },
-  { key: "sides", label: "Sides", image: "/categories/sides.jpg" },
-] as const;
-
-function matchesCategory(product: MenuProduct, category: string): boolean {
-  const c = category.trim().toLowerCase();
-  if (!c) return true;
+// Used only for meals that have no category assigned yet (before migration 0009,
+// or meals the admin hasn't categorised): guess from the meal's words.
+function matchesCategoryByKeyword(product: MenuProduct, category: MenuCategory): boolean {
+  const c = category.slug;
   const hay = [product.name, product.tagline, product.description, ...(product.tags ?? [])].join(" ").toLowerCase();
-  if (c === "rice") return hay.includes("rice") || hay.includes("jollof") || hay.includes("waakye") || hay.includes("fried rice");
-  if (c === "local-meals" || c === "local meals" || c === "local") return hay.includes("banku") || hay.includes("fufu") || hay.includes("waakye") || hay.includes("kenkey") || hay.includes("tilapia") || hay.includes("acheke") || hay.includes("atti") || hay.includes("local");
+  if (c === "rice") return hay.includes("rice") || hay.includes("jollof");
+  if (c === "local-meals") return ["banku", "fufu", "waakye", "kenkey", "tilapia", "acheke", "atti", "local"].some((w) => hay.includes(w));
   if (c === "chicken") return hay.includes("chicken") || hay.includes("wing");
-  if (c === "sides") return hay.includes("side") || hay.includes("plantain") || hay.includes("fries") || hay.includes("salad") || hay.includes("sauce") || hay.includes("extra") || hay.includes("stew");
-  return hay.includes(c);
+  if (c === "sides") return ["side", "plantain", "fries", "salad"].some((w) => hay.includes(w));
+  return hay.includes(category.name.toLowerCase());
 }
 
-type RatingInfo = { rating: number; count: string };
-const RATING_OVERRIDES: Record<string, RatingInfo> = {
-  "jollof rice combo": { rating: 4.8, count: "1.2k" },
-  "fried rice": { rating: 4.7, count: "980" },
-  "grilled chicken wings": { rating: 4.9, count: "740" },
-  "banku & tilapia": { rating: 4.8, count: "620" },
-  "banku and tilapia": { rating: 4.8, count: "620" },
-  "acheke & tilapia": { rating: 4.7, count: "560" },
-  "acheke and tilapia": { rating: 4.7, count: "560" },
-  "fried plantain": { rating: 4.7, count: "530" },
-  "plain rice with stew": { rating: 4.8, count: "410" },
-};
-const DEFAULT_RATING: RatingInfo = { rating: 4.8, count: "500" };
-const SPEC_ITEMS = [
-  { name: "Jollof Rice Combo", pricePesewas: 6000, rating: { rating: 4.8, count: "1.2k" }, category: "rice" },
-  { name: "Fried Rice", pricePesewas: 5500, rating: { rating: 4.7, count: "980" }, category: "rice" },
-  { name: "Grilled Chicken Wings", pricePesewas: 7000, rating: { rating: 4.9, count: "740" }, category: "chicken" },
-  { name: "Banku & Tilapia", pricePesewas: 6500, rating: { rating: 4.8, count: "620" }, category: "local-meals" },
-  { name: "Fried Plantain", pricePesewas: 2000, rating: { rating: 4.7, count: "530" }, category: "sides" },
-  { name: "Plain Rice with Stew", pricePesewas: 5000, rating: { rating: 4.8, count: "410" }, category: "rice" },
-] as const;
-
-function countToNumber(count: string): number {
-  return count.endsWith("k") ? Math.round(parseFloat(count) * 1000) : parseInt(count, 10);
+function matchesCategory(product: MenuProduct, category: MenuCategory): boolean {
+  if (product.categoryId) return product.categoryId === category.id;
+  return matchesCategoryByKeyword(product, category);
 }
 
-function getDisplayRatingInfo(p: MenuProduct): RatingInfo {
-  const key = p.name.toLowerCase().trim();
-  return (
-    RATING_OVERRIDES[key] ||
-    RATING_OVERRIDES[key.replace(/&/g, "and")] ||
-    RATING_OVERRIDES[key.replace(/ and /g, " & ")] ||
-    DEFAULT_RATING
-  );
-}
-
-function withDisplayRating(p: MenuProduct): MenuProduct & { rating?: number; ratingCount?: number } {
-  const info = getDisplayRatingInfo(p);
-  return { ...p, rating: info.rating, ratingCount: countToNumber(info.count) } as MenuProduct & { rating?: number; ratingCount?: number };
-}
-
-function resolveSpecProducts(products: MenuProduct[]): MenuProduct[] {
-  return SPEC_ITEMS.flatMap((spec) => {
-    const match = products.find((p) => p.name.toLowerCase().trim() === spec.name.toLowerCase());
-    if (match) {
-      return [{ ...match, rating: spec.rating.rating, ratingCount: countToNumber(spec.rating.count) } as MenuProduct & { rating?: number; ratingCount?: number }];
-    }
-    return [];
-  }) as unknown as MenuProduct[];
+function featuredFirst(products: MenuProduct[]): MenuProduct[] {
+  return [...products].sort((a, b) => (a.isFeatured === b.isFeatured ? 0 : a.isFeatured ? -1 : 1));
 }
 
 export function MenuPageExperience({
   products,
+  categories,
   store,
   initialQuery = "",
   initialCategory = "",
 }: {
   products: MenuProduct[];
+  categories: MenuCategory[];
   store: StoreAvailability;
   initialQuery?: string;
   initialCategory?: string;
@@ -94,7 +48,7 @@ export function MenuPageExperience({
   const pathname = usePathname();
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory || "");
-  const [pill, setPill] = useState<"all" | "popular" | "top-rated" | "fastest">("all");
+  const [pill, setPill] = useState<"all" | "popular" | "fastest">("all");
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
   const filterKey = `${query.trim().toLowerCase()}|${category}|${pill}`;
@@ -121,10 +75,10 @@ export function MenuPageExperience({
     let base: MenuProduct[];
     let noExactMatch = false;
     if (isDefaultView) {
-      const featured = resolveSpecProducts(products);
-      base = featured.length > 0 ? featured : [...products];
+      base = featuredFirst(products);
     } else {
-      base = products.filter((p) => (category ? matchesCategory(p, category) : true));
+      const activeCategory = categories.find((c) => c.slug === category);
+      base = products.filter((p) => (activeCategory ? matchesCategory(p, activeCategory) : true));
       if (q) {
         const matched = base.filter((p) =>
           [p.name, p.description, p.tagline, ...(p.tags ?? [])].join(" ").toLowerCase().includes(q),
@@ -138,17 +92,16 @@ export function MenuPageExperience({
       } else if (base.length === 0 && category) {
         base = [...products];
       }
-      if (pill === "popular") base = [...base].sort((a, b) => (a.isFeatured === b.isFeatured ? 0 : a.isFeatured ? -1 : 1));
-      if (pill === "top-rated") base = [...base].sort((a, b) => getDisplayRatingInfo(b).rating - getDisplayRatingInfo(a).rating);
+      if (pill === "popular") base = featuredFirst(base);
       if (pill === "fastest") base = [...base].sort((a, b) => (a.prepMinutes || 999) - (b.prepMinutes || 999));
       if (!showAll) base = base.slice(0, 6);
     }
-    return { displayProducts: base.map(withDisplayRating), totalCount: base.length, noExactMatch };
-  }, [products, query, category, pill, showAll]);
+    return { displayProducts: base, totalCount: base.length, noExactMatch };
+  }, [products, categories, query, category, pill, showAll]);
 
   const qTrim = query.trim();
   const isDefaultView = !qTrim && !category && pill === "all";
-  const activeLabel = pill === "all" ? "All" : pill === "popular" ? "Popular" : pill === "top-rated" ? "Top Rated" : "Fastest";
+  const activeLabel = pill === "all" ? "All" : pill === "popular" ? "Popular" : "Fastest";
   const showClear = qTrim || category || pill !== "all" || noExactMatch;
   const canShowMore = !isDefaultView && !showAll && totalCount >= 6;
 
@@ -192,14 +145,15 @@ export function MenuPageExperience({
         ) : null}
       </div>
       {/* Category selector */}
-      <div className="mt-4 grid grid-cols-4 gap-2.5">
-        {categoryTabs.map((tab) => {
-          const active = category === tab.key;
+      <div className="mt-4 flex gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:overflow-visible lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
+        {categories.map((tab) => {
+          const active = category === tab.slug;
           return (
-            <div key={tab.key} className="flex flex-col items-center">
+            <div key={tab.id} className="flex min-w-[4.5rem] flex-1 flex-col items-center">
               <button
                 type="button"
-                onClick={() => setCategory(tab.key)}
+                onClick={() => setCategory(active ? "" : tab.slug)}
+                aria-pressed={active}
                 className={cn(
                   "relative flex w-full flex-col items-center justify-center rounded-2xl border bg-[#F4F6EE] px-1.5 py-3 text-center shadow-sm transition-all",
                   active
@@ -208,9 +162,9 @@ export function MenuPageExperience({
                 )}
               >
                 <span className={cn("relative flex size-10 items-center justify-center overflow-hidden rounded-full", active ? "ring-2 ring-[#A3E635]/60" : "bg-white")}>
-                  <Image src={tab.image} alt={tab.label} fill sizes="40px" className="object-cover" />
+                  <Image src={tab.imageUrl} alt="" fill sizes="40px" className="object-cover" />
                 </span>
-                <span className="mt-1.5 whitespace-nowrap text-[13px] font-semibold text-gray-900">{tab.label}</span>
+                <span className="mt-1.5 whitespace-nowrap text-[13px] font-semibold text-gray-900">{tab.name}</span>
               </button>
               {active ? <span className="mt-1.5 h-1 w-14 rounded-full bg-[#A3E635]" /> : <span className="mt-1.5 h-1 w-14" />}
             </div>
@@ -242,16 +196,6 @@ export function MenuPageExperience({
         </button>
         <button
           type="button"
-          onClick={() => setPill("top-rated")}
-          className={cn(
-            "shrink-0 rounded-full px-5 py-2.5 text-xs font-semibold",
-            pill === "top-rated" ? "bg-[#14532D] text-white" : "border border-gray-200 bg-white text-gray-900",
-          )}
-        >
-          Top Rated
-        </button>
-        <button
-          type="button"
           onClick={() => setPill("fastest")}
           disabled={!hasFastestData}
           className={cn(
@@ -267,7 +211,7 @@ export function MenuPageExperience({
       {/* Grid */}
       {displayProducts.length > 0 ? (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
             {displayProducts.map((product, index) => (
               <ProductCard
                 key={product.id}
@@ -289,10 +233,6 @@ export function MenuPageExperience({
           ) : null}
         </>
       ) : null}
-
-     
-
-
     </div>
   );
 }

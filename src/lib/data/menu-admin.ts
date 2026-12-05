@@ -32,6 +32,8 @@ export type MenuProductInput = {
   prepMinutes: number;
   tags: string[];
   allergenNote: string;
+  /** undefined = leave unchanged (e.g. categories not set up yet). */
+  categoryId?: string | null;
   optionGroups: Array<{
     name: string;
     description: string;
@@ -183,6 +185,7 @@ export async function saveMenuProduct(
       prep_minutes: input.prepMinutes,
       tags: input.tags,
       allergen_note: input.allergenNote,
+      ...(input.categoryId !== undefined ? { category_id: input.categoryId } : {}),
     };
 
     let productId = input.id;
@@ -291,7 +294,7 @@ export async function toggleProductActive(
 
 export async function uploadMenuImage(
   file: File,
-  folder: "products" | "brand",
+  folder: "products" | "brand" | "categories" | "site",
 ): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
   if (!hasPublicEnv()) {
     return { ok: false, message: "Supabase is not configured." };

@@ -20,7 +20,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center rounded-brand border border-dashed border-brand-green/20 bg-card px-6 py-14 text-center",
+        "flex flex-col items-center rounded-2xl border border-gray-100 bg-white px-6 py-12 shadow-sm text-center",
         className,
       )}
     >
@@ -34,7 +34,7 @@ export function EmptyState({
           {eyebrow}
         </p>
       ) : null}
-      <h3 className="font-display text-2xl font-semibold text-brand-green">
+      <h3 className="font-display text-xl font-bold text-gray-900">
         {title}
       </h3>
       {description ? (

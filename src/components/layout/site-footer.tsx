@@ -11,6 +11,7 @@ import {
   phoneHref,
   smsHref,
 } from "@/lib/site-config";
+import { withBusinessName } from "@/lib/site-content";
 
 const year = new Date().getFullYear();
 
@@ -24,7 +25,7 @@ const navLinks = [
 export async function SiteFooter() {
   const profile = await getPublicBusinessProfile();
   const businessName = profile.settings?.store_name?.trim() || "Eden Bites";
-  const { contact } = profile;
+  const { contact, content } = profile;
 
   const socials = [
     contact.instagram
@@ -39,12 +40,10 @@ export async function SiteFooter() {
     <footer data-site-footer className="mt-auto bg-[#0b2711] text-brand-cream">
       <Container className="py-12 sm:py-14 lg:py-16">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.75fr_0.75fr_1.15fr] lg:gap-12">
-          <div className="max-w-sm">
+          <div id="story" className="max-w-sm scroll-mt-28">
             <BrandLogo variant="light" logoUrl={profile.settings?.logo_url} storeName={businessName} />
             <p className="mt-5 text-sm leading-7 text-brand-cream/72">
-              {businessName} serves freshly made Ghanaian meals for delivery and
-              pickup. Good food, prepared with care, for everyday moments worth
-              enjoying.
+              {withBusinessName(content.aboutText, businessName)}
             </p>
             <Link
               href="/menu"
@@ -57,9 +56,9 @@ export async function SiteFooter() {
               Browse menu
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
+            {socials.length > 0 ? (
             <div className="mt-6 flex flex-wrap gap-2.5">
-              {socials.length > 0 ? (
-                socials.map((social) => {
+              {socials.map((social) => {
                   const Icon = social.icon;
                   return (
                     <a
@@ -73,13 +72,9 @@ export async function SiteFooter() {
                       <Icon className="size-4" aria-hidden="true" />
                     </a>
                   );
-                })
-              ) : (
-                <p className="text-xs text-brand-cream/45">
-                  Social links will appear here once configured.
-                </p>
-              )}
+                })}
             </div>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-2 gap-8 sm:col-span-2 lg:col-span-2 lg:grid-cols-2 lg:gap-12">
@@ -108,18 +103,12 @@ export async function SiteFooter() {
                 Service
               </h2>
               <ul className="mt-5 space-y-3 text-sm text-brand-cream/72">
-                <li className="flex items-start gap-2.5">
-                  <span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-lime/70" aria-hidden="true" />
-                  <span>Delivery across our service areas</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-lime/70" aria-hidden="true" />
-                  <span>Pickup available at your convenience</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-lime/70" aria-hidden="true" />
-                  <span>Pay on delivery or pickup</span>
-                </li>
+                {content.servicePoints.map((point) => (
+                  <li key={point} className="flex items-start gap-2.5">
+                    <span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-lime/70" aria-hidden="true" />
+                    <span>{point}</span>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>
@@ -179,7 +168,7 @@ export async function SiteFooter() {
       <div className="border-t border-white/10">
         <Container className="flex flex-col gap-2 py-5 text-xs text-brand-cream/50 sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; {year} {businessName}. All rights reserved.</p>
-          <p>Freshly made, made with care.</p>
+          <p>{content.footerTagline}</p>
         </Container>
       </div>
     </footer>
