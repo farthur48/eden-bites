@@ -8,7 +8,7 @@ import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { getOrderDetail } from "@/lib/data/orders";
 import { getBusinessSettings } from "@/lib/data/settings";
-import { formatDateTime, formatGhs, formatOrderStatus, formatPaymentMethod, formatPaymentStatus } from "@/lib/format";
+import { formatDateTime, formatGhs, formatOptionLabel, formatOrderStatus, formatPaymentMethod, formatPaymentStatus } from "@/lib/format";
 import { phoneHref, smsHref } from "@/lib/site-config";
 import type { Json, OrderStatus } from "@/types/database";
 
@@ -317,7 +317,9 @@ function formatOptions(value: Json): string {
     .map((option) => {
       if (typeof option !== "object" || option === null || Array.isArray(option)) return null;
       const record = option as Record<string, unknown>;
-      return typeof record.optionName === "string" ? record.optionName : null;
+      if (typeof record.optionName !== "string") return null;
+      const quantity = typeof record.quantity === "number" ? record.quantity : 1;
+      return formatOptionLabel(record.optionName, quantity);
     })
     .filter((name): name is string => Boolean(name));
   return names.length > 0 ? names.join(", ") : "Standard preparation";

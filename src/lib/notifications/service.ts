@@ -2,7 +2,7 @@ import "server-only";
 
 import nodemailer from "nodemailer";
 
-import { formatDateTime, formatOrderStatus, formatPaymentMethod } from "@/lib/format";
+import { formatDateTime, formatOptionLabel, formatOrderStatus, formatPaymentMethod } from "@/lib/format";
 import type { OrderConfirmation } from "@/lib/orders/types";
 import { getEmailServerConfig, getSmsServerConfig, normalizePhone } from "@/lib/env.server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -355,7 +355,7 @@ function formatSmsMoney(pesewas: number): string {
 function buildPayload(confirmation: OrderConfirmation, event: OrderEvent) {
   const lines = confirmation.items.map((item) => {
     const details: string[] = [];
-    if (item.options.length > 0) details.push(`Customizations: ${item.options.map((o) => `${o.groupName}: ${o.optionName}`).join(", ")}`);
+    if (item.options.length > 0) details.push(`Customizations: ${item.options.map((o) => `${o.groupName}: ${formatOptionLabel(o.optionName, o.quantity)}`).join(", ")}`);
     if (item.specialInstructions) details.push(`Instructions: ${item.specialInstructions}`);
     const suffix = details.length > 0 ? ` (${details.join("; ")})` : "";
     return `${item.quantity} x ${item.productName}${suffix} - ${formatSmsMoney(item.lineTotalPesewas)}`;

@@ -61,6 +61,7 @@ preferences are managed from **Admin ? Settings** after the migrations run.
    - supabase/migrations/0007_notifications_sms_gmail_out_for_delivery.sql (`out_for_delivery` status + email/SMS notification channels)
    - supabase/migrations/0008_promo_and_discounts.sql (promo codes and discounts)
    - supabase/migrations/0009_categories_and_site_content.sql (admin-managed categories and website text: **Admin > Categories** and **Admin > Website**)
+   - supabase/migrations/0010_option_quantities.sql (records add-on quantities such as "2× Extra tilapia")
 3. Create the owner account in **Authentication ? Users**.
 4. Add that email to ADMIN_EMAILS.
 5. Promote the account to a database admin:

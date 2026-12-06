@@ -24,26 +24,33 @@ import { EmptyState } from "@/components/ui/empty-state";
 import {
   getCartLineTotal,
   getCartSubtotal,
+  MAX_CART_QUANTITY,
   type CartItem,
 } from "@/lib/cart/cart";
 import { clearCart, removeFromCart, updateCartQuantity, useCart } from "@/lib/cart/store";
-import { formatGhs } from "@/lib/format";
+import { formatGhs, formatOptionLabel } from "@/lib/format";
 import type { StoreAvailability } from "@/lib/store/availability";
 
+// Size choices are matched by group name ("Size", "Portion") or a leading size
+// word. "Extra ..." add-ons are not sizes.
+function isSizeOption(o: CartItem["options"][number]): boolean {
+  return /size|portion/i.test(o.groupName) || /^(regular|large|small)/i.test(o.optionName);
+}
+
 function getSizeLabel(item: CartItem): string {
-  const size = item.options.find((o) => /size/i.test(o.groupName) || /regular|large|extra/i.test(o.optionName));
+  const size = item.options.find((o) => isSizeOption(o));
   if (!size) return "Regular Size";
   return /size/i.test(size.optionName) ? size.optionName : `${size.optionName} Size`;
 }
 
 function getExtrasLabel(item: CartItem): string | null {
-  const extras = item.options.filter((o) => !(/size/i.test(o.groupName) || /regular|large|extra/i.test(o.optionName)));
+  const extras = item.options.filter((o) => !(isSizeOption(o)));
   if (extras.length === 0) return null;
-  return `+ ${extras.map((o) => o.optionName).join(", ")}`;
+  return `+ ${extras.map((o) => formatOptionLabel(o.optionName, o.quantity)).join(", ")}`;
 }
 
 function getCustomizationSummary(item: CartItem): string {
-  const parts = item.options.map((o) => o.optionName);
+  const parts = item.options.map((o) => formatOptionLabel(o.optionName, o.quantity));
   return parts.length ? `(${parts.join(" + ")})` : "";
 }
 
@@ -168,7 +175,8 @@ export function CartView({ store }: { store: StoreAvailability }) {
                       type="button"
                       onClick={() => updateCartQuantity(item.key, item.quantity + 1)}
                       aria-label={`Increase ${item.productName} quantity`}
-                      className="text-gray-900"
+                      disabled={item.quantity >= MAX_CART_QUANTITY}
+                      className="text-gray-900 disabled:cursor-not-allowed disabled:opacity-35"
                     >
                       <Plus className="size-4" />
                     </button>

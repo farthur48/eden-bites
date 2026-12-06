@@ -1,5 +1,6 @@
 "use server";
 
+import { MAX_OPTION_QUANTITY } from "@/lib/menu";
 import { createOrder } from "@/lib/orders/service";
 import type {
   CheckoutFieldErrors,
@@ -182,18 +183,52 @@ function parseRequestItems(
       return { ok: false, message: "A cart item is not valid." };
     }
 
+    const optionQuantities = readOptionQuantities(record.optionQuantities);
+
+    if (!optionQuantities) {
+      return { ok: false, message: "A cart item is not valid." };
+    }
+
     const specialInstructions = typeof record.specialInstructions === "string"
       ? record.specialInstructions.trim().slice(0, 300) || null
       : null;
     items.push({
       productId,
       optionIds: optionIds.map((id) => id.slice(0, 80)),
+      optionQuantities,
       quantity,
       specialInstructions,
     });
   }
 
   return { ok: true, items };
+}
+
+/**
+ * Optional { optionId: quantity } map for add-ons ordered more than once.
+ * Range is checked here; whether an option may take a quantity at all is
+ * checked against the live menu in the order service.
+ */
+function readOptionQuantities(value: unknown): Record<string, number> | null {
+  if (value === undefined || value === null) return {};
+  if (typeof value !== "object" || Array.isArray(value)) return null;
+
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length > 20) return null;
+
+  const result: Record<string, number> = {};
+  for (const [id, quantity] of entries) {
+    if (
+      typeof quantity !== "number" ||
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > MAX_OPTION_QUANTITY
+    ) {
+      return null;
+    }
+    result[id.slice(0, 80)] = quantity;
+  }
+  return result;
 }
 
 function readField(formData: FormData, key: string, maxLength: number): string {

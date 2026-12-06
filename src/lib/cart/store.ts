@@ -8,6 +8,7 @@ import {
   EMPTY_CART_SNAPSHOT,
   SERVER_CART_SNAPSHOT,
   addCartItem,
+  getRemainingQuantity,
   parseCartItems,
   removeCartItem,
   serializeCartItems,
@@ -96,8 +97,17 @@ function mutateItems(updater: (items: CartItem[]) => CartItem[]) {
   writeItems(updater(currentItems));
 }
 
-export function addToCart(item: CartItem) {
-  mutateItems((items) => addCartItem(items, item));
+/**
+ * Adds the item and returns how many were actually added: fewer than asked
+ * (or 0) when the line is already at the quantity limit or the cart is full.
+ */
+export function addToCart(item: CartItem): number {
+  let added = 0;
+  mutateItems((items) => {
+    added = Math.min(item.quantity, getRemainingQuantity(items, item.key));
+    return added > 0 ? addCartItem(items, { ...item, quantity: added }) : items;
+  });
+  return added;
 }
 
 export function updateCartQuantity(key: string, quantity: number) {

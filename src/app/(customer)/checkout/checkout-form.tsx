@@ -28,7 +28,7 @@ import {
   type CartItem,
 } from "@/lib/cart/cart";
 import { clearCart, useCart } from "@/lib/cart/store";
-import { formatGhs } from "@/lib/format";
+import { formatGhs, formatOptionLabel } from "@/lib/format";
 import type { CheckoutState, FulfilmentMethod } from "@/lib/orders/types";
 import type { StoreAvailability } from "@/lib/store/availability";
 import { cn } from "@/lib/utils";
@@ -50,16 +50,22 @@ function readDraft(): Draft {
   }
 }
 
+// Size choices are matched by group name ("Size", "Portion") or a leading size
+// word. "Extra ..." add-ons are not sizes.
+function isSizeOption(o: CartItem["options"][number]): boolean {
+  return /size|portion/i.test(o.groupName) || /^(regular|large|small)/i.test(o.optionName);
+}
+
 function getSizeLabel(item: CartItem): string {
-  const size = item.options.find((o) => /size/i.test(o.groupName) || /regular|large|extra/i.test(o.optionName));
+  const size = item.options.find((o) => isSizeOption(o));
   if (!size) return "Regular";
   return size.optionName.replace(/\s*size\s*/i, "").trim() || size.optionName;
 }
 
 function getExtrasLabel(item: CartItem): string | null {
-  const extras = item.options.filter((o) => !(/size/i.test(o.groupName) || /regular|large|extra/i.test(o.optionName)));
+  const extras = item.options.filter((o) => !(isSizeOption(o)));
   if (extras.length === 0) return null;
-  return extras.map((o) => o.optionName).join(", ");
+  return extras.map((o) => formatOptionLabel(o.optionName, o.quantity)).join(", ");
 }
 
 export function CheckoutForm({
@@ -127,6 +133,11 @@ export function CheckoutForm({
     cart.items.map((item) => ({
       productId: item.productId,
       optionIds: item.options.map((option) => option.optionId),
+      optionQuantities: Object.fromEntries(
+        item.options
+          .filter((option) => option.quantity > 1)
+          .map((option) => [option.optionId, option.quantity]),
+      ),
       quantity: item.quantity,
       specialInstructions: item.specialInstructions ?? null,
     })),

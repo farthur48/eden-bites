@@ -15,6 +15,7 @@ export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled";
 export type CheckoutRequestItem = {
   productId: string;
   optionIds: string[];
+  optionQuantities: Record<string, number>;
   quantity: number;
   specialInstructions: string | null;
 };
@@ -25,6 +26,7 @@ export type OrderLineOption = {
   optionId: string;
   optionName: string;
   pricePesewas: number;
+  quantity: number;
 };
 
 export type PricedOrderItem = {

@@ -6,6 +6,33 @@ import type {
   SelectedMenuOption,
 } from "@/lib/menu/types";
 
+/** Most of any single paid add-on a customer can put on one plate. */
+export const MAX_OPTION_QUANTITY = 5;
+
+/**
+ * Only paid options in "pick several" groups (extras, add-ons) take a quantity.
+ * Single-choice groups and free toggles stay one-per-plate, so free items
+ * cannot be stacked.
+ */
+export function optionAllowsQuantity(
+  group: Pick<MenuOptionGroup, "selection">,
+  option: Pick<MenuOption, "pricePesewas">,
+): boolean {
+  return group.selection === "multiple" && option.pricePesewas > 0;
+}
+
+export function clampOptionQuantity(value: unknown): number {
+  const number = typeof value === "number" && Number.isFinite(value) ? Math.round(value) : 1;
+  return Math.min(MAX_OPTION_QUANTITY, Math.max(1, number));
+}
+
+/** Products that can go straight into the cart from a menu card, with no choices to make. */
+export function canQuickAdd(product: MenuProduct): boolean {
+  return product.optionGroups.every(
+    (group) => group.selection === "multiple" && !group.required && group.minSelections === 0,
+  );
+}
+
 export function getAvailableMenuProducts(): MenuProduct[] {
   return menuProducts.filter(
     (product) => product.isAvailable && product.optionGroups.length > 0,
@@ -26,6 +53,7 @@ export function findMenuOption(
 export function getSelectedOptions(
   product: MenuProduct,
   selectedOptionIds: string[],
+  optionQuantities: Record<string, number> = {},
 ): SelectedMenuOption[] {
   const selected = new Set(selectedOptionIds);
 
@@ -38,6 +66,9 @@ export function getSelectedOptions(
         optionId: option.id,
         optionName: option.name,
         pricePesewas: option.pricePesewas,
+        quantity: optionAllowsQuantity(group, option)
+          ? clampOptionQuantity(optionQuantities[option.id] ?? 1)
+          : 1,
       })),
   );
 }

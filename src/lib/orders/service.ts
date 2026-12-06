@@ -4,7 +4,12 @@ import { cookies } from "next/headers";
 
 import { hasPublicEnv } from "@/lib/env";
 import { hasServiceRoleKey } from "@/lib/env.server";
-import { getSelectedOptions } from "@/lib/menu";
+import {
+  clampOptionQuantity,
+  getSelectedOptions,
+  MAX_OPTION_QUANTITY,
+  optionAllowsQuantity,
+} from "@/lib/menu";
 import { getMenuProductRecord, mapMenuProduct } from "@/lib/menu/catalog";
 import { menuProducts } from "@/lib/menu/fixture";
 import type { MenuProduct } from "@/lib/menu/types";
@@ -462,7 +467,7 @@ export async function priceOrderItems(
       };
     }
 
-    const validation = validateOptions(product, item.optionIds);
+    const validation = validateOptions(product, item.optionIds, item.optionQuantities);
 
     if (!validation.ok) {
       return {
@@ -471,10 +476,17 @@ export async function priceOrderItems(
       };
     }
 
-    const selectedOptions = getSelectedOptions(product, validation.optionIds);
+    const selectedOptions = getSelectedOptions(
+      product,
+      validation.optionIds,
+      item.optionQuantities,
+    );
     const unitPrice =
       product.pricePesewas +
-      selectedOptions.reduce((total, option) => total + option.pricePesewas, 0);
+      selectedOptions.reduce(
+        (total, option) => total + option.pricePesewas * option.quantity,
+        0,
+      );
     const lineTotal = unitPrice * item.quantity;
 
     subtotal += lineTotal;
@@ -490,6 +502,7 @@ export async function priceOrderItems(
         optionId: option.optionId,
         optionName: option.optionName,
         pricePesewas: option.pricePesewas,
+        quantity: option.quantity,
       })),
       specialInstructions: item.specialInstructions ?? null,
     });
@@ -517,8 +530,27 @@ async function getProductForOrdering(
 function validateOptions(
   product: MenuProduct,
   optionIds: string[],
+  optionQuantities: Record<string, number> = {},
 ): { ok: true; optionIds: string[] } | { ok: false } {
   const uniqueOptionIds = [...new Set(optionIds)];
+
+  // A quantity above 1 is only allowed on a selected, paid add-on.
+  for (const [optionId, quantity] of Object.entries(optionQuantities)) {
+    if (quantity === 1) continue;
+    const group = product.optionGroups.find((g) => g.options.some((o) => o.id === optionId));
+    const option = group?.options.find((o) => o.id === optionId);
+    if (
+      !group ||
+      !option ||
+      !uniqueOptionIds.includes(optionId) ||
+      !optionAllowsQuantity(group, option) ||
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > MAX_OPTION_QUANTITY
+    ) {
+      return { ok: false };
+    }
+  }
   const knownOptionIds = new Set(
     product.optionGroups.flatMap((group) =>
       group.options.map((option) => option.id),
@@ -587,6 +619,7 @@ function parseStoredOption(value: unknown): OrderLineOption | null {
     optionId: record.optionId,
     optionName: record.optionName,
     pricePesewas: record.pricePesewas,
+    quantity: clampOptionQuantity(record.quantity),
   };
 }
 

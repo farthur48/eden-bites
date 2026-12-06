@@ -5,7 +5,7 @@ import { Calendar, Check, Headphones, Home, Info, List, MessageCircle, Phone } f
 
 import { Container } from "@/components/layout/container";
 import { getPublicBusinessProfile } from "@/lib/data/settings";
-import { formatDateTime, formatGhs, formatOrderStatus, formatPaymentMethod } from "@/lib/format";
+import { formatDateTime, formatGhs, formatOptionLabel, formatOrderStatus, formatPaymentMethod } from "@/lib/format";
 import { getOrderConfirmation } from "@/lib/orders/service";
 import { phoneHref, smsHref } from "@/lib/site-config";
 
@@ -81,7 +81,7 @@ export default async function OrderReferencePage({
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-gray-900">{item.productName}</p>
                   {item.options.length > 0 ? (
-                    <p className="mt-0.5 text-xs text-gray-500">{item.options.map((o) => o.optionName).join(", ")}</p>
+                    <p className="mt-0.5 text-xs text-gray-500">{item.options.map((o) => formatOptionLabel(o.optionName, o.quantity)).join(", ")}</p>
                   ) : null}
                   <p className="mt-1 text-sm font-extrabold text-[#15803D]">{formatGhs(item.lineTotalPesewas)}</p>
                 </div>

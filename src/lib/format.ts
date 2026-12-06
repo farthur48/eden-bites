@@ -9,6 +9,11 @@ export function formatGhs(pesewas: number): string {
   return ghsFormatter.format(pesewas / 100);
 }
 
+/** "Extra tilapia" or "2× Extra tilapia" for a chosen add-on. */
+export function formatOptionLabel(name: string, quantity = 1): string {
+  return quantity > 1 ? `${quantity}× ${name}` : name;
+}
+
 export function formatDateTime(value: string): string {
   return new Intl.DateTimeFormat("en-GH", {
     dateStyle: "medium",

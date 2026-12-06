@@ -42,6 +42,7 @@ export type SelectedMenuOption = {
   optionId: string;
   optionName: string;
   pricePesewas: number;
+  quantity: number;
 };
 
 export type MenuCategory = {

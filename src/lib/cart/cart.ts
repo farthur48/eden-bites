@@ -1,3 +1,4 @@
+import { clampOptionQuantity } from "@/lib/menu";
 import type {
   MenuProduct,
   SelectedMenuOption,
@@ -15,6 +16,7 @@ export type CartItemOption = {
   optionId: string;
   optionName: string;
   pricePesewas: number;
+  quantity: number;
 };
 
 export type CartItem = {
@@ -46,10 +48,18 @@ export const SERVER_CART_SNAPSHOT: CartSnapshot = {
 
 export function makeCartItemKey(
   productId: string,
-  optionIds: string[],
+  options: Array<{ optionId: string; quantity: number }>,
   specialInstructions: string | null = null,
 ): string {
-  const sortedOptions = [...new Set(optionIds)].sort();
+  // A quantity of 1 keeps the original key format, so carts saved before
+  // add-on quantities existed still merge with new additions.
+  const sortedOptions = [
+    ...new Set(
+      options.map((option) =>
+        option.quantity > 1 ? `${option.optionId}*${option.quantity}` : option.optionId,
+      ),
+    ),
+  ].sort();
   const base = `${productId}::${sortedOptions.length > 0 ? sortedOptions.join("|") : "standard"}`;
   const note = normalizeSpecialInstructions(specialInstructions);
 
@@ -69,15 +79,12 @@ export function createCartItem(
     optionId: option.optionId,
     optionName: option.optionName,
     pricePesewas: Math.max(0, Math.round(option.pricePesewas)),
+    quantity: clampOptionQuantity(option.quantity),
   }));
   const note = normalizeSpecialInstructions(specialInstructions);
 
   return {
-    key: makeCartItemKey(
-      product.id,
-      options.map((option) => option.optionId),
-      note,
-    ),
+    key: makeCartItemKey(product.id, options, note),
     productId: product.id,
     productName: product.name,
     imageUrl: product.imageUrl,
@@ -92,7 +99,10 @@ export function createCartItem(
 export function getCartItemUnitPrice(item: CartItem): number {
   return (
     item.basePricePesewas +
-    item.options.reduce((total, option) => total + option.pricePesewas, 0)
+    item.options.reduce(
+      (total, option) => total + option.pricePesewas * option.quantity,
+      0,
+    )
   );
 }
 
@@ -130,6 +140,17 @@ export function addCartItem(items: CartItem[], item: CartItem): CartItem[] {
   }
 
   return [...items, { ...item, quantity: normalizedQuantity }];
+}
+
+/** How many more of this exact line can still be added before hitting the limit. */
+export function getRemainingQuantity(items: CartItem[], key: string): number {
+  const existing = items.find((item) => item.key === key);
+
+  if (!existing) {
+    return items.length >= MAX_DISTINCT_CART_ITEMS ? 0 : MAX_CART_QUANTITY;
+  }
+
+  return Math.max(0, MAX_CART_QUANTITY - existing.quantity);
 }
 
 export function setCartItemQuantity(
@@ -216,11 +237,7 @@ function parseCartItem(value: unknown): CartItem | null {
     .filter((option): option is CartItemOption => option !== null);
 
   return {
-    key: makeCartItemKey(
-      productId,
-      options.map((option) => option.optionId),
-      specialInstructions,
-    ),
+    key: makeCartItemKey(productId, options, specialInstructions),
     productId,
     productName,
     imageUrl,
@@ -259,6 +276,7 @@ function parseCartItemOption(value: unknown): CartItemOption | null {
     optionId,
     optionName,
     pricePesewas,
+    quantity: clampOptionQuantity(value.quantity),
   };
 }
 

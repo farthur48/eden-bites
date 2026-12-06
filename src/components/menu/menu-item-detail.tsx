@@ -8,8 +8,8 @@ import { ChevronLeft, Check, Clock3, Minus, Plus, UtensilsCrossed } from "lucide
 import { addToCart } from "@/lib/cart/store";
 import { createCartItem, MAX_CART_QUANTITY } from "@/lib/cart/cart";
 import { formatGhs } from "@/lib/format";
-import { getSelectedOptions } from "@/lib/menu";
-import type { MenuOptionGroup, MenuProduct } from "@/lib/menu/types";
+import { getSelectedOptions, MAX_OPTION_QUANTITY, optionAllowsQuantity } from "@/lib/menu";
+import type { MenuOption, MenuOptionGroup, MenuProduct } from "@/lib/menu/types";
 import { cn } from "@/lib/utils";
 
 export function MenuItemDetail({
@@ -20,9 +20,11 @@ export function MenuItemDetail({
   isStoreOpen: boolean;
 }) {
   const [selections, setSelections] = useState<Record<string, string[]>>(() => getInitialSelections(product));
+  const [optionQty, setOptionQty] = useState<Record<string, number>>({});
   const [qty, setQty] = useState(1);
   const [specialInstructions, setSpecialInstructions] = useState("");
   const [added, setAdded] = useState(false);
+  const [limitNotice, setLimitNotice] = useState<string | null>(null);
   const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -33,10 +35,13 @@ export function MenuItemDetail({
 
   const selectedOptionIds = useMemo(() => Object.values(selections).flat(), [selections]);
   const selectedOptions = useMemo(
-    () => getSelectedOptions(product, selectedOptionIds),
-    [product, selectedOptionIds],
+    () => getSelectedOptions(product, selectedOptionIds, optionQty),
+    [product, selectedOptionIds, optionQty],
   );
-  const optionsTotal = selectedOptions.reduce((total, option) => total + option.pricePesewas, 0);
+  const optionsTotal = selectedOptions.reduce(
+    (total, option) => total + option.pricePesewas * option.quantity,
+    0,
+  );
   const unit = product.pricePesewas + optionsTotal;
   const total = unit * qty;
   const missingRequired = product.optionGroups.some(
@@ -57,9 +62,31 @@ export function MenuItemDetail({
     });
   }
 
+  /** Counter for a paid add-on: 0 removes it, 1+ selects it with that quantity. */
+  function setAddOnQuantity(group: MenuOptionGroup, option: MenuOption, next: number) {
+    const clamped = Math.max(0, Math.min(MAX_OPTION_QUANTITY, next));
+    const isSelected = (selections[group.id] ?? []).includes(option.id);
+    if (clamped > 0 && !isSelected) {
+      if ((selections[group.id]?.length ?? 0) >= group.maxSelections) return;
+      handleOptionChange(group, option.id, true);
+    } else if (clamped === 0 && isSelected) {
+      handleOptionChange(group, option.id, false);
+    }
+    setOptionQty((current) => ({ ...current, [option.id]: Math.max(1, clamped) }));
+  }
+
   function handleAdd() {
     if (!isStoreOpen || !product.isAvailable || missingRequired) return;
-    addToCart(createCartItem(product, selectedOptions, qty, specialInstructions));
+    const addedCount = addToCart(createCartItem(product, selectedOptions, qty, specialInstructions));
+    if (addedCount === 0) {
+      setLimitNotice(`Your cart already has the maximum of ${MAX_CART_QUANTITY} of this item.`);
+      return;
+    }
+    setLimitNotice(
+      addedCount < qty
+        ? `Only ${addedCount} more could be added. The limit is ${MAX_CART_QUANTITY} per item.`
+        : null,
+    );
     setAdded(true);
     setSpecialInstructions("");
     if (addedTimer.current) clearTimeout(addedTimer.current);
@@ -131,6 +158,59 @@ export function MenuItemDetail({
                           {option.pricePesewas > 0 ? `+ ${formatGhs(option.pricePesewas)}` : "Included"}
                         </span>
                       </button>
+                    );
+                  }
+                  if (optionAllowsQuantity(group, option)) {
+                    const count = active ? (optionQty[option.id] ?? 1) : 0;
+                    return (
+                      <div
+                        key={option.id}
+                        className={cn(
+                          "flex min-h-11 items-center justify-between rounded-xl border bg-white px-3 py-2",
+                          active ? "border-[#14532D] bg-[#F5F7EE]" : "border-gray-200",
+                          disabled && "opacity-50",
+                        )}
+                      >
+                        <span className="min-w-0 pr-3">
+                          <span className="block text-[13px] font-bold text-gray-900">{option.name}</span>
+                          {option.description ? <span className="mt-0.5 block text-[11px] text-gray-600">{option.description}</span> : null}
+                          <span className={cn("mt-0.5 block text-[11px] font-semibold", active ? "text-[#14532D]" : "text-gray-600")}>
+                            + {formatGhs(option.pricePesewas)}{count > 1 ? ` each · ${formatGhs(option.pricePesewas * count)}` : ""}
+                          </span>
+                        </span>
+                        {count === 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => setAddOnQuantity(group, option, 1)}
+                            disabled={disabled}
+                            aria-label={`Add ${option.name}`}
+                            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#14532D] text-[#14532D] disabled:cursor-not-allowed"
+                          >
+                            <Plus className="size-4" />
+                          </button>
+                        ) : (
+                          <div className="flex shrink-0 items-center gap-3 rounded-full bg-white px-2 py-1 shadow-sm ring-1 ring-[#14532D]/20">
+                            <button
+                              type="button"
+                              onClick={() => setAddOnQuantity(group, option, count - 1)}
+                              aria-label={count === 1 ? `Remove ${option.name}` : `Decrease ${option.name}`}
+                              className="text-[#14532D]"
+                            >
+                              <Minus className="size-4" />
+                            </button>
+                            <span className="min-w-3 text-center text-sm font-bold text-gray-900" aria-live="polite">{count}</span>
+                            <button
+                              type="button"
+                              onClick={() => setAddOnQuantity(group, option, count + 1)}
+                              disabled={count >= MAX_OPTION_QUANTITY}
+                              aria-label={`Increase ${option.name}`}
+                              className="text-[#14532D] disabled:cursor-not-allowed disabled:opacity-35"
+                            >
+                              <Plus className="size-4" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     );
                   }
                   return (
@@ -220,6 +300,8 @@ export function MenuItemDetail({
             <p className="mt-2 text-center text-xs font-medium text-amber-800">This item is currently unavailable.</p>
           ) : missingRequired ? (
             <p className="mt-2 text-center text-xs font-medium text-amber-800">Please select required options to continue.</p>
+          ) : limitNotice ? (
+            <p className="mt-2 text-center text-xs font-medium text-amber-800" aria-live="polite">{limitNotice}</p>
           ) : added ? (
             <p className="mt-2 text-center text-xs font-medium text-[#14532D]" aria-live="polite">Added to cart.</p>
           ) : null}

@@ -2,12 +2,77 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Clock3, Plus, Star } from "lucide-react";
+import { Clock3, Minus, Plus, Star } from "lucide-react";
 
 import { buttonStyles } from "@/components/ui/button";
+import { createCartItem, makeCartItemKey, MAX_CART_QUANTITY } from "@/lib/cart/cart";
+import { addToCart, updateCartQuantity, useCart } from "@/lib/cart/store";
 import { formatGhs } from "@/lib/format";
+import { canQuickAdd } from "@/lib/menu";
 import type { MenuProduct } from "@/lib/menu/types";
 import { cn } from "@/lib/utils";
+
+/**
+ * Quantity of the plain (no extras, no note) version of a product in the cart,
+ * with add/remove handlers. Customised versions are separate cart lines and
+ * are managed from the item page or the cart.
+ */
+function useQuickAdd(product: MenuProduct) {
+  const cart = useCart();
+  const key = makeCartItemKey(product.id, []);
+  const count = cart.items.find((item) => item.key === key)?.quantity ?? 0;
+
+  return {
+    ready: cart.ready,
+    count,
+    increment: () => addToCart(createCartItem(product, [], 1)),
+    decrement: () => updateCartQuantity(key, count - 1),
+  };
+}
+
+function QuickAddCounter({
+  product,
+  size,
+}: {
+  product: MenuProduct;
+  size: "sm" | "md";
+}) {
+  const { count, increment, decrement } = useQuickAdd(product);
+  const button = size === "sm" ? "size-8 rounded-xl" : "size-10 rounded-xl";
+
+  if (count === 0) return null;
+
+  return (
+    <div
+      className={cn(
+        "flex items-center justify-between gap-2 bg-[#A3E635] p-0.5 text-black",
+        size === "sm" ? "rounded-xl" : "w-full rounded-2xl",
+      )}
+    >
+      <button
+        type="button"
+        onClick={decrement}
+        aria-label={count === 1 ? `Remove ${product.name} from cart` : `Decrease ${product.name} quantity`}
+        className={cn("flex items-center justify-center hover:bg-black/5", button)}
+      >
+        <Minus className="size-4" strokeWidth={3} />
+      </button>
+      <span className="min-w-4 text-center text-sm font-extrabold" aria-live="polite">
+        {count}
+        <span className="sr-only"> in cart</span>
+      </span>
+      <button
+        type="button"
+        onClick={increment}
+        disabled={count >= MAX_CART_QUANTITY}
+        aria-label={`Increase ${product.name} quantity`}
+        className={cn("flex items-center justify-center hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-35", button)}
+      >
+        <Plus className="size-4" strokeWidth={3} />
+      </button>
+    </div>
+  );
+}
 
 function formatGhsCompact(pesewas: number): string {
   const v = pesewas / 100;
@@ -31,6 +96,9 @@ export function ProductCard({
 }) {
   const available = isStoreOpen && product.isAvailable;
   const href = `/menu/${product.slug || product.id}`;
+  const quick = useQuickAdd(product);
+  // Before the cart has loaded in the browser, fall back to the plain link.
+  const quickAdd = available && quick.ready && canQuickAdd(product);
 
   if (variant === "grid") {
     return (
@@ -64,6 +132,18 @@ export function ProductCard({
           </Link>
           <div className="mt-auto flex items-center justify-between pt-2">
             <p className="text-sm font-extrabold text-[#15803D]">{formatGhsCompact(product.pricePesewas)}</p>
+            {quickAdd && quick.count > 0 ? (
+              <QuickAddCounter product={product} size="sm" />
+            ) : quickAdd ? (
+              <button
+                type="button"
+                onClick={quick.increment}
+                aria-label={`Add ${product.name} to cart`}
+                className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#A3E635] text-black transition-colors hover:bg-[#93d62b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D]"
+              >
+                <Plus className="size-4" strokeWidth={3} aria-hidden="true" />
+              </button>
+            ) : (
             <Link
               href={href}
               aria-label={available ? `View ${product.name}` : `${product.name} unavailable`}
@@ -76,6 +156,7 @@ export function ProductCard({
             >
               <Plus className="size-4" strokeWidth={3} aria-hidden="true" />
             </Link>
+            )}
           </div>
         </div>
       </article>
@@ -134,7 +215,22 @@ export function ProductCard({
         </div>
         {!compact && product.allergenNote ? <p className="mt-2 line-clamp-1 text-[0.68rem] text-muted">{product.allergenNote}</p> : null}
 
-        {available ? (
+        {quickAdd ? (
+          quick.count > 0 ? (
+            <div className="mt-4 sm:mt-5">
+              <QuickAddCounter product={product} size="md" />
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={quick.increment}
+              className={buttonStyles({ variant: "accent", size: compact ? "sm" : "md", className: "mt-4 w-full gap-2 sm:mt-5" })}
+            >
+              <Plus className="size-4" strokeWidth={3} aria-hidden="true" />
+              Add to cart
+            </button>
+          )
+        ) : available ? (
           <Link href={href} className={buttonStyles({ variant: "accent", size: compact ? "sm" : "md", className: "mt-4 w-full sm:mt-5" })}>
             {ctaLabel}
           </Link>
