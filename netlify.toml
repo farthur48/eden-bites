@@ -4,6 +4,8 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # SASUSYNC_BASE_URL is the public SMS API endpoint (not a secret)
+  SECRETS_SCAN_OMIT_KEYS = "SASUSYNC_BASE_URL"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
