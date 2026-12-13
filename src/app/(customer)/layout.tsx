@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { FooterRouteSwitch } from "@/components/layout/footer-route-switch";
 import { HideOnLogin } from "@/components/layout/hide-on-login";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
+import { NavigationTracker } from "@/components/layout/navigation-tracker";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 
@@ -28,6 +29,7 @@ export default function CustomerLayout({
       <HideOnLogin>
         <FooterRouteSwitch footer={<SiteFooter />} />
         <MobileBottomNav />
+        <NavigationTracker />
       </HideOnLogin>
     </div>
   );

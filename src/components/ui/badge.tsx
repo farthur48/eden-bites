@@ -7,7 +7,7 @@ const variants = {
   lime: "bg-brand-lime text-brand-black",
   outline: "border border-brand-green/20 text-brand-green",
   muted: "bg-brand-sand text-muted",
-  success: "bg-emerald-100 text-emerald-800",
+  success: "bg-brand-green-tint text-brand-green",
   warning: "bg-amber-100 text-amber-800",
   danger: "bg-red-100 text-red-800",
 } as const;

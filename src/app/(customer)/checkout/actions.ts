@@ -11,6 +11,7 @@ import type {
   PaymentMethod,
 } from "@/lib/orders/types";
 import { getStoreAvailability } from "@/lib/store/availability";
+import { createClient } from "@/lib/supabase/server";
 
 const MAX_ITEMS = 25;
 const MAX_QUANTITY = 20;
@@ -138,6 +139,23 @@ export async function placeOrderAction(
       message: result.message,
       fieldErrors: result.field ? { [result.field]: result.message } : undefined,
     };
+  }
+
+  if (user) {
+    // Remember the details for next time; a failure here never affects the order.
+    try {
+      // The latest details used win, so the next checkout matches this one.
+      const data: Record<string, string> = { full_name: customerName, phone };
+      if (fulfilmentMethod === "delivery") {
+        data.delivery_address = address;
+        data.delivery_area = area;
+        data.delivery_directions = directions || "";
+      }
+      if (Object.keys(data).length > 0) {
+        const supabase = await createClient();
+        await supabase.auth.updateUser({ data });
+      }
+    } catch {}
   }
 
   return { status: "success", confirmation: result.confirmation };

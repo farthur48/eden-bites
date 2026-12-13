@@ -4,16 +4,18 @@ import { ChevronRight, Headphones, LogIn, MessageCircle, Phone, ReceiptText } fr
 import { buttonStyles } from "@/components/ui/button";
 import type { CustomerOrdersResult, CustomerOrderSummary } from "@/lib/data/customer-orders";
 import { formatDateTime, formatGhs } from "@/lib/format";
+import { ORDER_STATUS_STYLE } from "@/lib/orders/status-style";
 import type { OrderStatus } from "@/lib/orders/types";
 import { phoneHref, smsHref, type ContactDetails } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
+import { BackButton } from "@/components/ui/back-button";
 
-const STATUS: Record<OrderStatus, { label: string; className: string }> = {
-  new: { label: "Received", className: "bg-amber-100 text-amber-900" },
-  preparing: { label: "Preparing", className: "bg-sky-100 text-sky-900" },
-  out_for_delivery: { label: "Out for delivery", className: "bg-violet-100 text-violet-900" },
-  completed: { label: "Completed", className: "bg-[#EBF5D6] text-[#14532D]" },
-  cancelled: { label: "Cancelled", className: "bg-gray-100 text-gray-600" },
+export const STATUS: Record<OrderStatus, { label: string; className: string }> = {
+  new: { label: "Received", className: ORDER_STATUS_STYLE.new },
+  preparing: { label: "Preparing", className: ORDER_STATUS_STYLE.preparing },
+  out_for_delivery: { label: "Out for delivery", className: ORDER_STATUS_STYLE.out_for_delivery },
+  completed: { label: "Completed", className: ORDER_STATUS_STYLE.completed },
+  cancelled: { label: "Cancelled", className: ORDER_STATUS_STYLE.cancelled },
 };
 
 export function OrdersView({
@@ -27,7 +29,10 @@ export function OrdersView({
 }) {
   return (
     <div className="pb-2">
-      <h1 className="mt-2 text-2xl font-extrabold text-gray-900 lg:text-3xl">My Orders</h1>
+      <div className="mt-2 flex items-center gap-3">
+        <BackButton fallbackHref="/account" />
+        <h1 className="text-2xl font-extrabold text-gray-900 lg:text-3xl">My Orders</h1>
+      </div>
 
       {!signedIn ? (
         <SignedOut />
@@ -74,12 +79,12 @@ function OrderCard({ order }: { order: CustomerOrderSummary }) {
   return (
     <Link
       href={`/order/${encodeURIComponent(order.reference)}`}
-      className="group block rounded-3xl border border-gray-100 bg-white p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D]"
+      className="group block rounded-3xl border border-gray-100 bg-white p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs text-gray-500">{formatDateTime(order.createdAt)}</p>
-          <p className="mt-0.5 truncate text-xs font-semibold text-gray-700">{order.reference}</p>
+          <p className="mt-0.5 truncate text-xs font-semibold text-gray-700">{order.orderNumber}</p>
         </div>
         <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-bold", status.className)}>
           {status.label}
@@ -93,11 +98,11 @@ function OrderCard({ order }: { order: CustomerOrderSummary }) {
 
       <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-3">
         <p className="text-sm">
-          <span className="font-extrabold text-[#15803D]">{formatGhs(order.totalPesewas)}</span>
+          <span className="font-extrabold text-brand-green">{formatGhs(order.totalPesewas)}</span>
           {order.deliveryFeePending ? <span className="text-gray-500"> + delivery</span> : null}
           <span className="text-gray-500"> · {order.fulfilmentMethod === "pickup" ? "Pickup" : "Delivery"}</span>
         </p>
-        <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#14532D]">
+        <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand-green">
           Details
           <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </span>
@@ -139,7 +144,7 @@ function Notice({
 }) {
   return (
     <div className="mt-4 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
-      <div className="flex size-12 items-center justify-center rounded-2xl bg-[#F4F6EE] text-[#14532D]">
+      <div className="flex size-12 items-center justify-center rounded-2xl bg-brand-cream-warm text-brand-green">
         {icon ?? <ReceiptText className="size-6" aria-hidden="true" />}
       </div>
       <h2 className="mt-4 text-lg font-bold text-gray-900">{title}</h2>
@@ -151,26 +156,26 @@ function Notice({
 
 function HelpBox({ contact }: { contact: ContactDetails }) {
   return (
-    <div className="mb-24 mt-4 rounded-2xl bg-[#F4F6EE] p-3.5">
+    <div className="mb-24 mt-4 rounded-2xl bg-brand-cream-warm p-3.5">
       <div className="flex items-center gap-3">
         <div className="border-r border-gray-300 pr-3">
-          <Headphones className="size-5 text-[#14532D]" aria-hidden="true" />
+          <Headphones className="size-5 text-brand-green" aria-hidden="true" />
         </div>
         <div>
-          <p className="text-sm font-bold text-[#14532D]">Need Help?</p>
+          <p className="text-sm font-bold text-brand-green">Need Help?</p>
           <p className="text-xs text-gray-600">Contact our support team</p>
         </div>
       </div>
       {contact.sms || contact.phone ? (
         <div className="mt-3 flex flex-wrap gap-2 pl-[calc(1.25rem+0.75rem+1px)]">
           {contact.sms ? (
-            <a href={smsHref(contact.sms)} className="inline-flex items-center gap-1.5 rounded-full border border-[#14532D] bg-white px-4 py-2 text-xs font-bold text-[#14532D]">
+            <a href={smsHref(contact.sms)} className="inline-flex items-center gap-1.5 rounded-full border border-brand-green bg-white px-4 py-2 text-xs font-bold text-brand-green">
               <MessageCircle className="size-3.5" aria-hidden="true" />
               Message
             </a>
           ) : null}
           {contact.phone ? (
-            <a href={phoneHref(contact.phone)} className="inline-flex items-center gap-1.5 rounded-full border border-[#14532D] bg-white px-4 py-2 text-xs font-bold text-[#14532D]">
+            <a href={phoneHref(contact.phone)} className="inline-flex items-center gap-1.5 rounded-full border border-brand-green bg-white px-4 py-2 text-xs font-bold text-brand-green">
               <Phone className="size-3.5" aria-hidden="true" />
               Call
             </a>

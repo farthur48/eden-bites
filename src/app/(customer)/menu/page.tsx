@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
 export default async function MenuPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; sort?: string }>;
 }) {
   const params = await searchParams;
   const [menu, store, categories] = await Promise.all([
@@ -38,12 +38,12 @@ export default async function MenuPage({
       <section className="pb-[calc(5rem+env(safe-area-inset-bottom))] pt-3 lg:pb-8">
         <Container>
           <MenuPageExperience
-            key={`${params.q ?? ""}|${params.category ?? ""}`}
             products={menu.products}
             categories={categories}
             store={store}
             initialQuery={params.q ?? ""}
             initialCategory={params.category ?? ""}
+            initialSort={params.sort === "popular" || params.sort === "fastest" ? params.sort : "all"}
           />
         </Container>
       </section>

@@ -40,8 +40,9 @@ Open http://localhost:3000.
 | SMS_SENDER_ID | Server only | Approved SasuSync sender ID (default EdenBites, max 11 chars) |
 | SMS_BUSINESS_TO | Server only | Kitchen/owner recipient number (international digits, e.g. 233500818829) |
 | SMS_NOTIFICATIONS_ENABLED | Server only | Set `true` to enable automated SasuSync SMS delivery attempts |
-| EMAIL_NOTIFICATIONS_ENABLED | Server only | Set `true` to enable automated Gmail SMTP email delivery attempts |
-| GMAIL_USER / GMAIL_APP_PASSWORD | Server only | Gmail account and app password for SMTP (e.g. `arthurfestus00@gmail.com`) |
+| EMAIL_NOTIFICATIONS_ENABLED | Server only | Set `true` to enable automated email delivery attempts |
+| SMTP_HOST / SMTP_PORT / SMTP_SECURE | Server only | Mail server (defaults: `mail.privateemail.com`, `465`, `true`) |
+| SMTP_USER / SMTP_PASSWORD | Server only | Business mailbox login (e.g. `hello@edenbitesgh.com`); mark only the password as secret |
 | EMAIL_FROM / EMAIL_BUSINESS_TO | Server only | Email sender and admin recipient addresses |
 | NOTIFICATION_RETRY_SECRET | Server only | Optional secret for protected notification retry endpoint |
 
@@ -141,9 +142,9 @@ oindex; keep links private.
 - Admin: live-updating new-order indicator/toast with Supabase Realtime (INSERT on `orders`) and polling fallback; duplicate in-session notices suppressed.
 - Customer: confirmation/reference page shows current order status (reflects status at page load; refresh to see updates).
 
-### Email (Gmail SMTP)
-- Server-side email via Nodemailer + Gmail SMTP (`src/lib/notifications/service.ts`, `GMAIL_USER`/`GMAIL_APP_PASSWORD`).
-- Configured to use `arthurfestus00@gmail.com` by default in env templates; requires a valid Google app password and `EMAIL_NOTIFICATIONS_ENABLED=true`.
+### Email (SMTP)
+- Server-side email via Nodemailer over SMTP (`src/lib/notifications/service.ts`, `SMTP_USER`/`SMTP_PASSWORD`).
+- Sends from the business mailbox (`hello@edenbitesgh.com`, Namecheap Private Email); requires `SMTP_PASSWORD` and `EMAIL_NOTIFICATIONS_ENABLED=true`.
 
 ### SMS (SasuSync)
 - SMS integration uses **SasuSync** (`SASUSYNC_API_KEY`, `X-API-Key` auth) via `POST /api/v1/send`.

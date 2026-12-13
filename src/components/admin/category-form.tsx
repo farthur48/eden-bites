@@ -110,7 +110,7 @@ export function CategoryForm({
               type="checkbox"
               name="isActive"
               defaultChecked={category?.isActive ?? true}
-              className="size-4 accent-[#174b20]"
+              className="size-4 accent-brand-green"
             />
             Show on website
           </label>

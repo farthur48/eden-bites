@@ -30,8 +30,33 @@ export async function saveWebsiteContentAction(
     loginImageUrl = upload.url;
   }
 
+  // Banner-only photos: one optional upload (or kept URL) per banner meal.
+  const heroImages: Record<string, string> = {};
+  for (const id of formData.getAll("heroImageIds")) {
+    if (typeof id !== "string" || !id || id.length > 80) continue;
+    if (formData.get(`heroImageRemove:${id}`) === "on") continue;
+    const file = formData.get(`heroImage:${id}`);
+    if (file instanceof File && file.size > 0) {
+      const upload = await uploadMenuImage(file, "site");
+      if (!upload.ok) return { status: "error", message: upload.message };
+      heroImages[id] = upload.url;
+      continue;
+    }
+    const kept = readText(formData.get(`heroImageUrl:${id}`), 1000);
+    if (kept && isAllowedImageUrl(kept)) heroImages[id] = kept;
+  }
+
   // Blank fields are saved blank and fall back to the defaults when shown.
   const content: SiteContent = {
+    heroImages,
+    heroMode: formData.get("heroMode") === "headline" ? "headline" : "meals",
+    heroProductIds: [
+      ...new Set(
+        formData
+          .getAll("heroProductIds")
+          .filter((id): id is string => typeof id === "string" && id.length > 0 && id.length <= 80),
+      ),
+    ].slice(0, L.heroSlides),
     heroTitle: readMultiline(formData.get("heroTitle"), L.heroTitle, 3),
     heroSubtitle: readText(formData.get("heroSubtitle"), L.heroSubtitle),
     heroButtonLabel: readText(formData.get("heroButtonLabel"), L.heroButtonLabel),

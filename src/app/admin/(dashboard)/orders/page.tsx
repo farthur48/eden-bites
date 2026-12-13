@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
 
-import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
+import { ORDER_STATUS_STYLE } from "@/lib/orders/status-style";
 import { buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getOrderStats, getOrders } from "@/lib/data/orders";
@@ -24,20 +25,6 @@ const filters: Array<{ value: OrderStatus | "all"; label: string }> = [
   { value: "cancelled", label: "Cancelled" },
 ];
 
-function statusVariant(status: OrderStatus): BadgeVariant {
-  switch (status) {
-    case "completed":
-      return "success";
-    case "cancelled":
-      return "danger";
-    case "new":
-      return "warning";
-    case "out_for_delivery":
-      return "lime";
-    default:
-      return "default";
-  }
-}
 
 export default async function AdminOrdersPage({
   searchParams,
@@ -81,7 +68,7 @@ export default async function AdminOrdersPage({
         </div>
       </div>
       {pendingFeesOnly ? (
-        <p className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-medium text-orange-900">Showing delivery orders with unconfirmed delivery fees.</p>
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">Showing delivery orders with unconfirmed delivery fees.</p>
       ) : null}
 
       <form
@@ -225,7 +212,7 @@ export default async function AdminOrdersPage({
                     <td className="px-6 py-4 capitalize text-muted">{order.fulfilment_method}</td>
                     <td className="px-6 py-4 font-semibold text-brand-green-deep">{formatGhs(order.total_pesewas)}</td>
                     <td className="px-6 py-4">
-                      <Badge variant={statusVariant(order.status)}>{formatOrderStatus(order.status)}</Badge>
+                      <Badge className={ORDER_STATUS_STYLE[order.status]}>{formatOrderStatus(order.status)}</Badge>
                     </td>
                     <td className="px-6 py-4 text-right">
                       <Link
@@ -250,7 +237,7 @@ export default async function AdminOrdersPage({
                       <p className="mt-1 truncate font-semibold text-foreground">{order.customer_name}</p>
                       <p className="mt-0.5 text-xs capitalize text-muted">{order.fulfilment_method} · {formatDateTime(order.created_at)}</p>
                     </div>
-                    <Badge variant={statusVariant(order.status)}>{formatOrderStatus(order.status)}</Badge>
+                    <Badge className={ORDER_STATUS_STYLE[order.status]}>{formatOrderStatus(order.status)}</Badge>
                   </div>
                   <div className="mt-3 flex items-center justify-between">
                     <p className="font-display text-lg font-extrabold text-brand-green-deep">{formatGhs(order.total_pesewas)}</p>

@@ -38,33 +38,33 @@ export function CustomerAuthForm({ nextPath }: { nextPath?: string }) {
 
   return (
     <div>
-      <h1 className="text-3xl font-extrabold text-[#14532D]">Welcome Back!</h1>
+      <h1 className="text-3xl font-extrabold text-brand-green">Welcome Back!</h1>
       <p className="mt-1 text-sm text-gray-600">Sign in to continue ordering your favourite meals.</p>
 
-      <div className="mt-5 grid grid-cols-2 gap-1 rounded-full bg-[#F4F6EE] p-1.5">
+      <div className="mt-5 grid grid-cols-2 gap-1 rounded-full bg-brand-cream-warm p-1.5">
         <button
           type="button"
           onClick={() => setMode("login")}
           className={cn(
             "relative flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-3 text-[13px] font-bold min-[360px]:gap-2 min-[360px]:text-sm",
-            mode === "login" ? "bg-[#14532D] text-white shadow-sm" : "font-semibold text-gray-700",
+            mode === "login" ? "bg-brand-green text-white shadow-sm" : "font-semibold text-gray-700",
           )}
         >
-          <User className={cn("size-4", mode === "login" ? "text-white" : "text-[#14532D]")} aria-hidden="true" />
+          <User className={cn("size-4", mode === "login" ? "text-white" : "text-brand-green")} aria-hidden="true" />
           Log In
-          {mode === "login" ? <span className="absolute bottom-1 left-1/2 h-0.5 w-10 -translate-x-1/2 rounded-full bg-[#A3E635]" /> : null}
+          {mode === "login" ? <span className="absolute bottom-1 left-1/2 h-0.5 w-10 -translate-x-1/2 rounded-full bg-brand-lime" /> : null}
         </button>
         <button
           type="button"
           onClick={() => setMode("signup")}
           className={cn(
             "relative flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-3 text-[13px] font-bold min-[360px]:gap-2 min-[360px]:text-sm",
-            mode === "signup" ? "bg-[#14532D] text-white shadow-sm" : "font-semibold text-gray-700",
+            mode === "signup" ? "bg-brand-green text-white shadow-sm" : "font-semibold text-gray-700",
           )}
         >
-          <UserPlus className={cn("size-4", mode === "signup" ? "text-white" : "text-[#14532D]")} aria-hidden="true" />
+          <UserPlus className={cn("size-4", mode === "signup" ? "text-white" : "text-brand-green")} aria-hidden="true" />
           Create Account
-          {mode === "signup" ? <span className="absolute bottom-1 left-1/2 h-0.5 w-10 -translate-x-1/2 rounded-full bg-[#A3E635]" /> : null}
+          {mode === "signup" ? <span className="absolute bottom-1 left-1/2 h-0.5 w-10 -translate-x-1/2 rounded-full bg-brand-lime" /> : null}
         </button>
       </div>
 
@@ -72,7 +72,7 @@ export function CustomerAuthForm({ nextPath }: { nextPath?: string }) {
         <form action={loginAction} className="mt-5 space-y-3.5">
           {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
           <label className="flex items-center gap-3 rounded-full border border-gray-200 bg-white px-5 py-3.5 text-sm">
-            <Mail className="size-4 shrink-0 text-[#14532D]" aria-hidden="true" />
+            <Mail className="size-4 shrink-0 text-brand-green" aria-hidden="true" />
             <input
               name="email"
               type="email"
@@ -84,7 +84,7 @@ export function CustomerAuthForm({ nextPath }: { nextPath?: string }) {
           </label>
           <label className="flex items-center justify-between gap-3 rounded-full border border-gray-200 bg-white px-5 py-3.5 text-sm">
             <span className="flex min-w-0 flex-1 items-center gap-3">
-              <Lock className="size-4 shrink-0 text-[#14532D]" aria-hidden="true" />
+              <Lock className="size-4 shrink-0 text-brand-green" aria-hidden="true" />
               <input
                 name="password"
                 type={showPassword ? "text" : "password"}
@@ -101,9 +101,9 @@ export function CustomerAuthForm({ nextPath }: { nextPath?: string }) {
 
           <div className="flex items-center justify-between px-1 pt-0.5">
             <label className="flex items-center gap-2 text-sm text-gray-700">
-              <input type="checkbox" name="remember" className="size-4 rounded border-gray-300 text-[#14532D] focus:ring-[#14532D]" /> Remember me
+              <input type="checkbox" name="remember" className="size-4 rounded border-gray-300 text-brand-green focus:ring-brand-green" /> Remember me
             </label>
-            <button type="button" className="text-sm font-bold text-[#14532D] hover:underline">Forgot password?</button>
+            <button type="button" className="text-sm font-bold text-brand-green hover:underline">Forgot password?</button>
           </div>
 
           {state.status === "error" && state.message ? <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{state.message}</p> : null}
@@ -111,7 +111,7 @@ export function CustomerAuthForm({ nextPath }: { nextPath?: string }) {
           <button
             type="submit"
             disabled={pending}
-            className="mt-1 flex w-full items-center justify-center gap-2.5 rounded-full bg-[#14532D] py-4 text-base font-bold text-white shadow-md hover:bg-[#113E24] disabled:opacity-60"
+            className="mt-1 flex w-full items-center justify-center gap-2.5 rounded-full bg-brand-green py-4 text-base font-bold text-white shadow-md hover:bg-brand-green-hover disabled:opacity-60"
           >
             {pending ? "Signing in..." : "Log In"} {!pending ? <ArrowRight className="size-5" aria-hidden="true" /> : null}
           </button>
@@ -120,16 +120,16 @@ export function CustomerAuthForm({ nextPath }: { nextPath?: string }) {
         <form action={signUpAction} className="mt-5 space-y-3.5">
           {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
           <label className="flex items-center gap-3 rounded-full border border-gray-200 bg-white px-5 py-3.5 text-sm">
-            <User className="size-4 shrink-0 text-[#14532D]" aria-hidden="true" />
+            <User className="size-4 shrink-0 text-brand-green" aria-hidden="true" />
             <input name="name" required placeholder="Full name" className="w-full bg-transparent text-gray-900 outline-none placeholder:text-gray-500" />
           </label>
           <label className="flex items-center gap-3 rounded-full border border-gray-200 bg-white px-5 py-3.5 text-sm">
-            <Mail className="size-4 shrink-0 text-[#14532D]" aria-hidden="true" />
+            <Mail className="size-4 shrink-0 text-brand-green" aria-hidden="true" />
             <input name="email" type="email" autoComplete="email" required placeholder="Email address" className="w-full bg-transparent text-gray-900 outline-none placeholder:text-gray-500" />
           </label>
           <label className="flex items-center justify-between gap-3 rounded-full border border-gray-200 bg-white px-5 py-3.5 text-sm">
             <span className="flex min-w-0 flex-1 items-center gap-3">
-              <Lock className="size-4 shrink-0 text-[#14532D]" aria-hidden="true" />
+              <Lock className="size-4 shrink-0 text-brand-green" aria-hidden="true" />
               <input
                 name="password"
                 type={showPassword ? "text" : "password"}
@@ -150,7 +150,7 @@ export function CustomerAuthForm({ nextPath }: { nextPath?: string }) {
           <button
             type="submit"
             disabled={pending}
-            className="mt-1 flex w-full items-center justify-center gap-2.5 rounded-full bg-[#14532D] py-4 text-base font-bold text-white shadow-md hover:bg-[#113E24] disabled:opacity-60"
+            className="mt-1 flex w-full items-center justify-center gap-2.5 rounded-full bg-brand-green py-4 text-base font-bold text-white shadow-md hover:bg-brand-green-hover disabled:opacity-60"
           >
             {pending ? "Creating account..." : "Create Account"} {!pending ? <ArrowRight className="size-5" aria-hidden="true" /> : null}
           </button>
@@ -170,7 +170,7 @@ export function CustomerAuthForm({ nextPath }: { nextPath?: string }) {
 
       <p className="mt-5 text-center text-sm text-gray-600">
         {mode === "login" ? "Don\u2019t have an account? " : "Already have an account? "}
-        <button type="button" onClick={() => setMode(mode === "login" ? "signup" : "login")} className="font-bold text-[#14532D] hover:underline">
+        <button type="button" onClick={() => setMode(mode === "login" ? "signup" : "login")} className="font-bold text-brand-green hover:underline">
           {mode === "login" ? "Create Account" : "Log In"}
         </button>
       </p>

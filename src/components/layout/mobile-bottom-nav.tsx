@@ -58,15 +58,15 @@ export function MobileBottomNav() {
               className="flex flex-col items-center justify-center gap-0.5"
             >
               <Icon
-                className={cn(active ? "text-[#14532D]" : "text-gray-800")}
+                className={cn(active ? "text-brand-green" : "text-gray-800")}
                 strokeWidth={active ? 2.4 : 1.8}
                 size={22}
                 aria-hidden="true"
               />
-              <span className={cn("text-[0.68rem] leading-none", active ? "font-bold text-[#14532D]" : "font-medium text-gray-800")}>
+              <span className={cn("text-[0.68rem] leading-none", active ? "font-bold text-brand-green" : "font-medium text-gray-800")}>
                 {item.label}
               </span>
-              {active ? <span className="mt-1 h-1 w-12 rounded-full bg-[#A3E635]" aria-hidden="true" /> : <span className="mt-1 h-1 w-12" aria-hidden="true" />}
+              {active ? <span className="mt-1 h-1 w-12 rounded-full bg-brand-lime" aria-hidden="true" /> : <span className="mt-1 h-1 w-12" aria-hidden="true" />}
             </Link>
           );
         })}

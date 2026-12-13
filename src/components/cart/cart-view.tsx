@@ -29,24 +29,20 @@ import {
 } from "@/lib/cart/cart";
 import { clearCart, removeFromCart, updateCartQuantity, useCart } from "@/lib/cart/store";
 import { formatGhs, formatOptionLabel } from "@/lib/format";
+import type { MenuProduct } from "@/lib/menu/types";
 import type { StoreAvailability } from "@/lib/store/availability";
 
-// Size choices are matched by group name ("Size", "Portion") or a leading size
-// word. "Extra ..." add-ons are not sizes.
-function isSizeOption(o: CartItem["options"][number]): boolean {
-  return /size|portion/i.test(o.groupName) || /^(regular|large|small)/i.test(o.optionName);
-}
+import { CartSuggestions } from "./cart-suggestions";
 
-function getSizeLabel(item: CartItem): string {
-  const size = item.options.find((o) => isSizeOption(o));
-  if (!size) return "Regular Size";
-  return /size/i.test(size.optionName) ? size.optionName : `${size.optionName} Size`;
-}
-
-function getExtrasLabel(item: CartItem): string | null {
-  const extras = item.options.filter((o) => !(isSizeOption(o)));
-  if (extras.length === 0) return null;
-  return `+ ${extras.map((o) => formatOptionLabel(o.optionName, o.quantity)).join(", ")}`;
+/** "Add extras: Banku, 2× Kelewele" — one line per option group, in order. */
+function getOptionLines(item: CartItem): string[] {
+  const groups = new Map<string, string[]>();
+  for (const o of item.options) {
+    const list = groups.get(o.groupName) ?? [];
+    list.push(formatOptionLabel(o.optionName, o.quantity));
+    groups.set(o.groupName, list);
+  }
+  return [...groups].map(([group, names]) => `${group}: ${names.join(", ")}`);
 }
 
 function getCustomizationSummary(item: CartItem): string {
@@ -56,7 +52,13 @@ function getCustomizationSummary(item: CartItem): string {
 
 const PROMO_KEY = "eden-bites-promo:v1";
 
-export function CartView({ store }: { store: StoreAvailability }) {
+export function CartView({
+  store,
+  suggestions = [],
+}: {
+  store: StoreAvailability;
+  suggestions?: MenuProduct[];
+}) {
   const cart = useCart();
   const router = useRouter();
   const [promo, setPromo] = useState(() => (typeof window !== "undefined" ? sessionStorage.getItem(PROMO_KEY) ?? "" : ""));
@@ -86,7 +88,7 @@ export function CartView({ store }: { store: StoreAvailability }) {
             <button
               type="button"
               onClick={() => router.back()}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F4F6EE]"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-cream-warm"
               aria-label="Back"
             >
               <ChevronLeft className="size-5 text-gray-900" />
@@ -112,7 +114,7 @@ export function CartView({ store }: { store: StoreAvailability }) {
           <button
             type="button"
             onClick={() => router.back()}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F4F6EE]"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-cream-warm"
             aria-label="Back"
           >
             <ChevronLeft className="size-5 text-gray-900" />
@@ -122,7 +124,7 @@ export function CartView({ store }: { store: StoreAvailability }) {
         <button
           type="button"
           onClick={() => clearCart()}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#14532D]"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-green"
         >
           <Trash2 className="size-3.5" aria-hidden="true" /> Clear Cart
         </button>
@@ -130,7 +132,7 @@ export function CartView({ store }: { store: StoreAvailability }) {
 
       <div className="space-y-3.5">
         {cart.items.map((item) => {
-          const extras = getExtrasLabel(item);
+          const optionLines = getOptionLines(item);
           return (
             <article
               key={item.key}
@@ -152,14 +154,17 @@ export function CartView({ store }: { store: StoreAvailability }) {
                   </button>
                 </div>
                 <div className="min-w-0">
-                  <span className="mt-1 inline-block w-fit rounded-full bg-[#EBF5D6] px-2.5 py-0.5 text-xs font-bold text-[#14532D]">
-                    {getSizeLabel(item)}
-                  </span>
-                  {extras ? <p className="mt-1 text-xs text-gray-600">{extras}</p> : null}
-                  {item.specialInstructions ? <p className="mt-1 text-xs text-gray-600">Note: {item.specialInstructions}</p> : null}
+                  {optionLines.map((line) => (
+                    <p key={line} className="mt-1 text-xs leading-snug text-gray-600">{line}</p>
+                  ))}
+                  {item.specialInstructions ? (
+                    <p className="mt-1 text-xs leading-snug text-gray-600">
+                      <span className="font-semibold text-gray-700">Note:</span> {item.specialInstructions}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="mt-2 flex w-full items-center justify-between gap-2">
-                  <p className="text-lg font-extrabold text-[#15803D]">{formatGhs(getCartLineTotal(item))}</p>
+                  <p className="text-lg font-extrabold text-brand-green">{formatGhs(getCartLineTotal(item))}</p>
                   <div className="flex shrink-0 items-center gap-3.5 rounded-full bg-gray-100 px-3 py-1 text-sm font-bold">
                     <button
                       type="button"
@@ -188,9 +193,11 @@ export function CartView({ store }: { store: StoreAvailability }) {
         })}
       </div>
 
-      <div className="mt-4 rounded-2xl bg-[#F4F6EE] p-3.5">
+      {store.isOpen ? <CartSuggestions products={suggestions} /> : null}
+
+      <div className="mt-4 rounded-2xl bg-brand-cream-warm p-3.5">
         <div className="flex items-center gap-3">
-          <Tag className="size-5 text-[#14532D]" aria-hidden="true" />
+          <Tag className="size-5 text-brand-green" aria-hidden="true" />
           <div>
             <p className="text-sm font-bold text-gray-900">Promo code</p>
             <p className="text-xs text-gray-600">Enter a promo code to save on your order.</p>
@@ -201,17 +208,17 @@ export function CartView({ store }: { store: StoreAvailability }) {
             value={promo}
             onChange={(e) => { setPromo(e.target.value.toUpperCase().slice(0, 40)); setPromoSaved(false); }}
             placeholder="Enter promo code"
-            className="h-11 min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-900 outline-none focus:border-[#14532D]"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-900 outline-none focus:border-brand-green"
           />
           <button
             type="button"
             onClick={() => { try { sessionStorage.setItem(PROMO_KEY, promo.trim().toUpperCase()); } catch {} setPromoSaved(true); }}
-            className="rounded-full border border-[#14532D] px-5 py-2 text-xs font-bold text-[#14532D] transition hover:bg-[#14532D] hover:text-white"
+            className="rounded-full border border-brand-green px-5 py-2 text-xs font-bold text-brand-green transition hover:bg-brand-green hover:text-white"
           >
             Apply
           </button>
         </div>
-        {promoSaved ? <p className="mt-2 text-xs font-medium text-[#14532D]">Promo code saved for checkout.</p> : null}
+        {promoSaved ? <p className="mt-2 text-xs font-medium text-brand-green">Promo code saved for checkout.</p> : null}
       </div>
 
       <div className="mt-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -244,15 +251,18 @@ export function CartView({ store }: { store: StoreAvailability }) {
         </div>
         <div className="flex items-center justify-between pt-3">
           <p className="text-lg font-extrabold text-gray-900">Total</p>
-          <p className="text-xl font-extrabold text-[#15803D]">{formatGhs(subtotal)}</p>
+          <p className="text-xl font-extrabold text-brand-green">{formatGhs(subtotal)}</p>
         </div>
+        <p className="mt-2 rounded-xl bg-brand-cream-warm px-3 py-2 text-xs leading-relaxed text-gray-600">
+          <span className="font-semibold text-gray-800">+ delivery fee.</span> It depends on where you are, and we&apos;ll confirm it with you before your food goes out. Pickup has no delivery fee.
+        </p>
 
       </div>
 
       {store.isOpen ? (
         <Link
           href="/checkout"
-          className="mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#1E4620] py-4 text-base font-bold text-white shadow-md hover:bg-[#143D1D]"
+          className="mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-brand-green py-4 text-base font-bold text-white shadow-md hover:bg-brand-green-hover"
         >
           <CreditCard className="size-5" aria-hidden="true" /> Proceed to Checkout <ChevronRight className="size-5" aria-hidden="true" />
         </Link>
@@ -262,15 +272,15 @@ export function CartView({ store }: { store: StoreAvailability }) {
         </span>
       )}
 
-      <div className="mt-3 mb-24 grid grid-cols-3 divide-x divide-gray-300 rounded-2xl bg-[#F4F6EE] px-2 py-3 text-[11px] font-semibold text-gray-800">
+      <div className="mt-3 mb-24 grid grid-cols-3 divide-x divide-gray-300 rounded-2xl bg-brand-cream-warm px-2 py-3 text-[11px] font-semibold text-gray-800">
         <div className="flex items-center justify-center gap-1.5 px-1 text-center">
-          <ShieldCheck className="size-4 shrink-0 text-[#14532D]" aria-hidden="true" /> <span>Secure &amp; Reliable</span>
+          <ShieldCheck className="size-4 shrink-0 text-brand-green" aria-hidden="true" /> <span>Secure &amp; Reliable</span>
         </div>
         <div className="flex items-center justify-center gap-1.5 px-1 text-center">
-          <Truck className="size-4 shrink-0 text-[#14532D]" aria-hidden="true" /> <span>Fast Delivery</span>
+          <Truck className="size-4 shrink-0 text-brand-green" aria-hidden="true" /> <span>Fast Delivery</span>
         </div>
         <div className="flex items-center justify-center gap-1.5 px-1 text-center">
-          <Headset className="size-4 shrink-0 text-[#14532D]" aria-hidden="true" /> <span>24/7 Support</span>
+          <Headset className="size-4 shrink-0 text-brand-green" aria-hidden="true" /> <span>24/7 Support</span>
         </div>
       </div>
     </div>

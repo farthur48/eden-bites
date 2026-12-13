@@ -26,7 +26,7 @@ export function StoreStatus({
       <span
         className={cn(
           "size-1.5 rounded-full",
-          store.is_open ? "bg-emerald-600" : "bg-red-600",
+          store.is_open ? "bg-brand-green" : "bg-red-600",
         )}
       />
       {store.is_open ? "Open now" : "Closed"}

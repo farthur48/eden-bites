@@ -19,10 +19,15 @@ function shouldHideFooter(pathname: string) {
 export function FooterRouteSwitch({ footer }: { footer: ReactNode }) {
   const pathname = usePathname();
 
-  return (
-    <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
-      {/* App-style pages drop the footer on phones, but desktop always gets it. */}
-      {shouldHideFooter(pathname) ? <div className="hidden lg:block">{footer}</div> : footer}
-    </div>
-  );
+  // App-style pages drop the footer on phones, but desktop always gets it.
+  // There, the bottom menu bar stays on screen, so leave room for it. Where the
+  // footer shows, the bar slides away over it, so no extra (white) space.
+  if (shouldHideFooter(pathname)) {
+    return (
+      <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <div className="hidden lg:block">{footer}</div>
+      </div>
+    );
+  }
+  return footer;
 }

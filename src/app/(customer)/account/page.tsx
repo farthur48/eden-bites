@@ -1,22 +1,17 @@
-﻿import type { Metadata } from "next";
-import Image from "next/image";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  ChevronRight,
-  ClipboardList,
-  CreditCard,
-  Headphones,
-  Heart,
-  Info,
-  LogOut,
-  MapPin,
-  Pencil,
-  User,
-} from "lucide-react";
+import { ChevronRight, ClipboardList, Headphones, LogOut, MapPin, Phone } from "lucide-react";
 
+import { OrderAgainButton } from "@/app/(customer)/account/order-again-button";
+import { STATUS } from "@/app/(customer)/orders/orders-view";
 import { Container } from "@/components/layout/container";
+import { getInitials, readCustomerProfile } from "@/lib/account/profile";
+import { buildReorder } from "@/lib/account/reorder";
 import { getCurrentUser } from "@/lib/auth";
+import { getLastCustomerOrder } from "@/lib/data/customer-orders";
+import { formatDateTime, formatGhs } from "@/lib/format";
+import { getMenuProducts } from "@/lib/menu/catalog";
 import { customerLogoutAction } from "@/app/(customer)/login/actions";
 
 export const metadata: Metadata = {
@@ -24,105 +19,118 @@ export const metadata: Metadata = {
   description: "Your Eden Bites account and profile.",
 };
 
-const menuItems = [
-  { icon: ClipboardList, title: "My Orders", subtitle: "View your order history", href: "/orders" },
-  { icon: MapPin, title: "Delivery Addresses", subtitle: "Manage your addresses", href: "/account" },
-  { icon: CreditCard, title: "Payment Preferences", subtitle: "Set your preferred payment method", href: "/account" },
-  { icon: Heart, title: "Favourite Meals", subtitle: "Save your favourite meals", href: "/account" },
-  { icon: Headphones, title: "Help & Support", subtitle: "Get help or contact us", href: "/#contact" },
-  { icon: Info, title: "About Eden Bites", subtitle: "Learn more about us", href: "/" },
-];
+export const dynamic = "force-dynamic";
+
+const ROW = "flex items-center gap-3.5 rounded-2xl border border-gray-100 bg-white px-4 py-3 shadow-sm";
 
 export default async function AccountPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/account");
 
-  const meta = (user.user_metadata ?? {}) as { full_name?: string; name?: string };
-  const displayName = meta.full_name || meta.name || user.email?.split("@")[0] || "Customer";
+  const [lastOrder, menu] = await Promise.all([getLastCustomerOrder(user.id), getMenuProducts()]);
+  const profile = readCustomerProfile(user);
   const email = user.email ?? "";
+  const displayName = profile.fullName || email.split("@")[0] || "Customer";
+  const reorder = lastOrder ? buildReorder(lastOrder.lines, menu.products) : null;
+  const addressLine = [profile.address, profile.area].filter(Boolean).join(", ");
 
   return (
-    <section className="relative overflow-hidden bg-white">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-10 h-56 w-56 rounded-full bg-[#F2F8E4]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -left-20 top-20 h-48 w-48 rounded-[45%] bg-[#F2F8E4]" />
-      <Container className="relative px-4 pb-4 pt-2 sm:px-6">
-        <div className="mt-3 flex items-center justify-between rounded-3xl border border-gray-100 bg-white p-4 shadow-sm">
-          <div className="relative flex-shrink-0">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#14532D]">
-              <User className="size-8 text-white" aria-hidden="true" />
-            </div>
-            <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#A3E635]">
-              <Pencil className="size-3 text-[#14532D]" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="ml-3.5 min-w-0 flex-1">
-            <p className="text-lg font-extrabold text-gray-900">{displayName}</p>
-            <p className="mt-0.5 text-xs text-gray-600">{email}</p>
-            <span className="mt-1.5 inline-block rounded-full bg-[#EBF5D6] px-3 py-0.5 text-[11px] font-bold text-[#14532D]">
-              Customer
-            </span>
-          </div>
-          <ChevronRight className="size-5 flex-shrink-0 text-gray-700" aria-hidden="true" />
-        </div>
+    <section className="bg-white">
+      <Container className="max-w-xl px-4 pb-28 pt-4 sm:px-6">
+        <h1 className="sr-only">Your account</h1>
 
-        <div className="relative mt-3.5 flex items-center justify-between overflow-hidden rounded-3xl bg-gradient-to-r from-[#14532D] to-[#1E5631] p-4">
-          <div className="z-10 max-w-[55%]">
-            <p className="text-xl font-extrabold leading-tight text-white whitespace-pre-line">{"Good Food,\nGood Mood"}</p>
-            <p className="mt-1.5 text-xs leading-snug text-gray-200">Order again and enjoy our delicious meals.</p>
-            <Link
-              href="/menu"
-              className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#A3E635] px-4 py-2 text-xs font-bold text-[#14532D] hover:bg-[#93D325]"
-            >
-              Order Now <ChevronRight className="size-3.5" aria-hidden="true" />
+        {/* Profile */}
+        <Link href="/account/edit" className="flex items-center gap-3.5 rounded-3xl border border-gray-100 bg-white p-4 shadow-sm">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-green text-lg font-extrabold text-white">
+            {getInitials(profile.fullName, email)}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-lg font-extrabold text-gray-900">{displayName}</span>
+            <span className="block truncate text-xs text-gray-600">{email}</span>
+            <span className="mt-0.5 flex items-center gap-1 text-xs text-gray-600">
+              <Phone className="size-3" aria-hidden="true" />
+              {profile.phone || <span className="font-semibold text-brand-green">Add your phone number</span>}
+            </span>
+          </span>
+          <span className="shrink-0 rounded-full bg-brand-cream-warm px-3 py-1.5 text-xs font-bold text-gray-800">Edit</span>
+        </Link>
+
+        {/* Last order */}
+        {lastOrder ? (
+          <div className="mt-4 rounded-3xl bg-gradient-to-br from-brand-green to-brand-green-soft p-4 text-white">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-white/70">Your last order</p>
+              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${STATUS[lastOrder.status].className}`}>
+                {STATUS[lastOrder.status].label}
+              </span>
+            </div>
+            <p className="mt-2 line-clamp-2 text-base font-bold leading-snug">
+              {lastOrder.items.map((item) => `${item.quantity}x ${item.name}`).join(", ")}
+            </p>
+            <p className="mt-1 text-xs text-white/70">
+              {formatDateTime(lastOrder.createdAt)} · {formatGhs(lastOrder.totalPesewas)}
+              {lastOrder.deliveryFeePending ? " + delivery" : ""}
+            </p>
+            {reorder && reorder.skipped > 0 ? (
+              <p className="mt-2 text-xs text-brand-lime">
+                {reorder.items.length > 0
+                  ? "Some items from this order aren't available right now."
+                  : "These items aren't available right now."}
+              </p>
+            ) : null}
+            <div className="mt-3 flex items-center gap-2">
+              {reorder && reorder.items.length > 0 ? <OrderAgainButton items={reorder.items} /> : null}
+              <Link
+                href={`/order/${lastOrder.reference}`}
+                className="inline-flex items-center gap-1 rounded-full border border-white/30 px-4 py-2 text-xs font-bold text-white hover:bg-white/10"
+              >
+                View order <ChevronRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-3xl bg-brand-cream-warm p-4">
+            <div>
+              <p className="text-sm font-bold text-gray-900">No orders yet</p>
+              <p className="text-xs text-gray-600">Your orders will show up here.</p>
+            </div>
+            <Link href="/menu" className="shrink-0 rounded-full bg-brand-green px-4 py-2 text-xs font-bold text-white hover:bg-brand-green-hover">
+              Browse menu
             </Link>
           </div>
-          <div className="relative -mr-6 -my-2 h-28 w-36 flex-shrink-0">
-            <span className="absolute left-0 top-1 flex flex-col gap-1" aria-hidden="true">
-              <span className="block h-3 w-0.5 rotate-[-25deg] rounded-full bg-[#A3E635]" />
-              <span className="ml-1 block h-4 w-0.5 rotate-[-10deg] rounded-full bg-[#A3E635]" />
-              <span className="block h-3 w-0.5 rotate-[5deg] rounded-full bg-[#A3E635]" />
-            </span>
-            <Image
-              src="/menu/banku-tilapia.jpg"
-              alt="Delicious meal"
-              fill
-              sizes="9rem"
-              className="rounded-l-full object-cover object-left"
-            />
-          </div>
-        </div>
+        )}
 
-        <nav className="mt-3.5 space-y-2.5" aria-label="Account menu">
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.title}
-                href={item.href}
-                className="flex items-center gap-3.5 rounded-2xl border border-gray-100 bg-white px-4 py-3 shadow-sm"
-              >
-                <Icon className="size-5 flex-shrink-0 text-[#14532D]" aria-hidden="true" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-gray-900">{item.title}</p>
-                  <p className="text-xs text-gray-500">{item.subtitle}</p>
-                </div>
-                <ChevronRight className="size-5 flex-shrink-0 text-gray-700" aria-hidden="true" />
-              </Link>
-            );
-          })}
+        {/* Links */}
+        <nav className="mt-5 space-y-2.5" aria-label="Account menu">
+          <Link href="/account/edit" className={ROW}>
+            <MapPin className="size-5 shrink-0 text-brand-green" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-gray-900">Delivery address</span>
+              <span className="block truncate text-xs text-gray-500">{addressLine || "Add an address to speed up checkout"}</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-gray-400" aria-hidden="true" />
+          </Link>
+          <Link href="/orders" className={ROW}>
+            <ClipboardList className="size-5 shrink-0 text-brand-green" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-gray-900">My orders</span>
+              <span className="block text-xs text-gray-500">See all your past orders</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-gray-400" aria-hidden="true" />
+          </Link>
+          <Link href="/contact" className={ROW}>
+            <Headphones className="size-5 shrink-0 text-brand-green" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-gray-900">Help &amp; support</span>
+              <span className="block text-xs text-gray-500">Call or message us about an order</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-gray-400" aria-hidden="true" />
+          </Link>
         </nav>
 
-        <form action={customerLogoutAction}>
-          <button
-            type="submit"
-            className="mb-24 mt-2.5 flex w-full items-center gap-3.5 rounded-2xl border border-red-500 bg-[#F4F6EE] px-4 py-3 text-left"
-          >
-            <LogOut className="size-5 flex-shrink-0 text-red-600" aria-hidden="true" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-gray-900">Log Out</p>
-              <p className="text-xs text-gray-600">Sign out of your account</p>
-            </div>
-            <ChevronRight className="size-5 flex-shrink-0 text-gray-700" aria-hidden="true" />
+        <form action={customerLogoutAction} className="mt-5">
+          <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold text-red-600 hover:bg-red-50">
+            <LogOut className="size-4" aria-hidden="true" /> Log out
           </button>
         </form>
       </Container>

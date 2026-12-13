@@ -10,8 +10,8 @@ import { buttonStyles } from "@/components/ui/button";
 const links = [
   { href: "/", label: "Home" },
   { href: "/menu", label: "Menu" },
-  { href: "/#story", label: "About" },
-  { href: "/#contact", label: "Contact" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export function MobileNav() {
@@ -52,11 +52,11 @@ export function MobileNav() {
             type="button"
             aria-label="Close menu"
             onClick={() => setOpenPathname(null)}
-            className="fixed inset-0 top-[4.5rem] z-40 bg-black/30 transition-opacity duration-200"
+            className="fixed inset-x-0 top-full z-40 h-dvh bg-black/30 transition-opacity duration-200"
           />
           <div
             id="mobile-nav"
-            className="fixed inset-x-0 top-[4.5rem] z-50 border-b border-border bg-white px-5 py-5 shadow-lg transition-all duration-200 sm:px-8"
+            className="fixed inset-x-0 top-full z-50 border-b border-border bg-white px-5 py-5 shadow-lg transition-all duration-200 sm:px-8"
           >
             <nav className="mx-auto flex max-w-7xl flex-col">
 

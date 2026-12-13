@@ -58,12 +58,13 @@ export type EmailServerConfig = {
 
 export function getEmailServerConfig(): EmailServerConfig | null {
   const enabled = process.env.EMAIL_NOTIFICATIONS_ENABLED?.trim().toLowerCase() === "true";
-  const user = process.env.SMTP_USER?.trim() || process.env.GMAIL_USER?.trim() || "";
-  const pass = process.env.SMTP_PASSWORD?.trim() || process.env.GMAIL_APP_PASSWORD?.trim() || "";
-  const from = process.env.EMAIL_FROM?.trim() || user;
+  // Email goes out through the business mailbox (Namecheap Private Email by default).
+  const user = process.env.SMTP_USER?.trim() || "";
+  const pass = process.env.SMTP_PASSWORD?.trim() || "";
+  const from = process.env.EMAIL_FROM?.trim() || (user ? `Eden Bites <${user}>` : "");
   const businessTo = process.env.EMAIL_BUSINESS_TO?.trim() || user;
-  const host = process.env.SMTP_HOST?.trim() || (process.env.GMAIL_USER ? "smtp.gmail.com" : "");
-  const port = Number(process.env.SMTP_PORT?.trim() || (host === "smtp.gmail.com" ? "465" : "587")) || 587;
+  const host = process.env.SMTP_HOST?.trim() || "mail.privateemail.com";
+  const port = Number(process.env.SMTP_PORT?.trim() || "465") || 465;
   const secureRaw = process.env.SMTP_SECURE?.trim().toLowerCase();
   const secure = secureRaw ? secureRaw === "true" : port === 465;
   if (!enabled || !host || !user || !pass || !businessTo) return null;

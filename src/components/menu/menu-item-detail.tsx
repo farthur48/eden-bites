@@ -4,11 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Check, Clock3, Minus, Plus, UtensilsCrossed } from "lucide-react";
+import { ChevronDown, ChevronLeft, Check, Clock3, Minus, Plus, Star, UtensilsCrossed } from "lucide-react";
 
+import { MAX_PAIRING_QUANTITY, MealPairings } from "@/components/menu/meal-pairings";
 import { addToCart } from "@/lib/cart/store";
 import { createCartItem, MAX_CART_QUANTITY } from "@/lib/cart/cart";
-import { formatGhs } from "@/lib/format";
+import { formatGhs, formatPrepRange } from "@/lib/format";
 import { getSelectedOptions, MAX_OPTION_QUANTITY, optionAllowsQuantity } from "@/lib/menu";
 import type { MenuOption, MenuOptionGroup, MenuProduct } from "@/lib/menu/types";
 import { cn } from "@/lib/utils";
@@ -16,14 +17,26 @@ import { cn } from "@/lib/utils";
 export function MenuItemDetail({
   product,
   isStoreOpen,
+  pairings = [],
+  isSpecial = false,
 }: {
   product: MenuProduct;
   isStoreOpen: boolean;
+  /** Drinks and sides shown as their own one-tap items lower down the page. */
+  pairings?: MenuProduct[];
+  /** Specials show a prep-time range; other items don't. */
+  isSpecial?: boolean;
 }) {
+  const showPrep = isSpecial && product.prepMinutes > 0;
+  // Add-on options that duplicate a drink or side are left out of the option
+  // list, because the strip below offers them instead.
+  const pairingNames = useMemo(() => new Set(pairings.map((p) => normalizeName(p.name))), [pairings]);
   const [selections, setSelections] = useState<Record<string, string[]>>(() => getInitialSelections(product));
   const [optionQty, setOptionQty] = useState<Record<string, number>>({});
   const [qty, setQty] = useState(1);
   const [specialInstructions, setSpecialInstructions] = useState("");
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [pairingQty, setPairingQty] = useState<Record<string, number>>({});
   const router = useRouter();
   const [added, setAdded] = useState(false);
   const [limitNotice, setLimitNotice] = useState<string | null>(null);
@@ -47,7 +60,9 @@ export function MenuItemDetail({
     0,
   );
   const unit = product.pricePesewas + optionsTotal;
-  const total = unit * qty;
+  const pairingsTotal = pairings.reduce((sum, p) => sum + p.pricePesewas * (pairingQty[p.id] ?? 0), 0);
+  const pairingsCount = Object.values(pairingQty).reduce((sum, n) => sum + n, 0);
+  const total = unit * qty + pairingsTotal;
   const missingRequired = product.optionGroups.some(
     (group) => group.required && (selections[group.id]?.length ?? 0) < group.minSelections,
   );
@@ -86,6 +101,11 @@ export function MenuItemDetail({
       setLimitNotice(`Your cart already has the maximum of ${MAX_CART_QUANTITY} of this item.`);
       return;
     }
+    for (const pairing of pairings) {
+      const count = pairingQty[pairing.id] ?? 0;
+      if (count > 0) addToCart(createCartItem(pairing, [], count));
+    }
+    setPairingQty({});
     setAdded(true);
     setSpecialInstructions("");
 
@@ -120,14 +140,19 @@ export function MenuItemDetail({
       <div className="px-4 pb-4 lg:px-0 lg:pb-0">
         <div className="mt-4 flex items-start justify-between gap-3 lg:mt-0">
           <h1 className="text-2xl font-extrabold text-gray-900 lg:text-3xl">{product.name}</h1>
-          <p className="shrink-0 text-2xl font-extrabold text-[#15803D] lg:text-3xl">{formatGhs(product.pricePesewas)}</p>
+          <p className="shrink-0 text-2xl font-extrabold text-brand-green lg:text-3xl">{formatGhs(product.pricePesewas)}</p>
         </div>
-        {product.tagline || product.prepMinutes ? (
+        {product.tagline || showPrep || product.isFeatured ? (
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-gray-700">
+            {product.isFeatured ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-gold px-2 py-0.5 text-xs font-bold text-brand-gold-ink">
+                <Star className="size-3 fill-white text-white" aria-hidden="true" /> Popular
+              </span>
+            ) : null}
             {product.tagline ? <span>{product.tagline}</span> : null}
-            {product.prepMinutes ? (
-              <span className="inline-flex items-center gap-1 font-medium text-gray-500">
-                <Clock3 className="size-3.5" aria-hidden="true" /> {product.prepMinutes} min
+            {showPrep ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-gold-soft px-2 py-0.5 text-xs font-semibold text-brand-gold-ink">
+                <Clock3 className="size-3.5 text-brand-gold-deep" strokeWidth={2.5} aria-hidden="true" /> {formatPrepRange(product.prepMinutes)}
               </span>
             ) : null}
           </p>
@@ -139,16 +164,27 @@ export function MenuItemDetail({
         {product.optionGroups.map((group, index) => {
           const groupSelections = selections[group.id] ?? [];
           const atLimit = group.selection === "multiple" && groupSelections.length >= group.maxSelections;
+          const groupOptions =
+            group.selection === "multiple"
+              ? group.options.filter((o) => !pairingNames.has(normalizeName(o.name)) || groupSelections.includes(o.id))
+              : group.options;
+          if (groupOptions.length === 0) return null;
+          // Long add-on lists show the first few (admin order) and fold the rest.
+          const foldable = group.selection === "multiple" && groupOptions.length > FOLD_AFTER + 1;
+          const pickedHidden = foldable && groupOptions.slice(FOLD_AFTER).some((o) => groupSelections.includes(o.id));
+          const open = !foldable || pickedHidden || Boolean(expandedGroups[group.id]);
+          const visibleOptions = open ? groupOptions : groupOptions.slice(0, FOLD_AFTER);
+          const hiddenCount = groupOptions.length - FOLD_AFTER;
           return (
             <section key={group.id} className="mt-4">
               <h2 className="mb-1 flex items-center gap-1.5 text-sm font-bold text-gray-900">
-                {index === 0 ? <UtensilsCrossed className="size-3.5 text-[#14532D]" aria-hidden="true" /> : <span className="inline-flex size-4 items-center justify-center rounded-full bg-[#14532D] text-white"><Plus className="size-2.5" strokeWidth={3} /></span>}
+                {index === 0 ? <UtensilsCrossed className="size-3.5 text-brand-green" aria-hidden="true" /> : <span className="inline-flex size-4 items-center justify-center rounded-full bg-brand-green text-white"><Plus className="size-2.5" strokeWidth={3} /></span>}
                 {group.name}
                 {!group.required ? <span className="font-medium text-gray-500">(Optional)</span> : null}
               </h2>
               {group.description ? <p className="mb-2 text-[11px] text-gray-600">{group.description}</p> : <div className="mb-2" />}
               <div className={cn("grid gap-2", group.selection === "single" ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-1")}>
-                {group.options.map((option) => {
+                {visibleOptions.map((option) => {
                   const active = groupSelections.includes(option.id);
                   const disabled = !active && group.selection === "multiple" && atLimit;
                   if (group.selection === "single") {
@@ -159,11 +195,11 @@ export function MenuItemDetail({
                         onClick={() => handleOptionChange(group, option.id, true)}
                         className={cn(
                           "flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-xl border px-2.5 py-2 text-center transition-all",
-                          active ? "border-[#14532D] bg-[#F5F7EE]" : "border-gray-200 bg-white",
+                          active ? "border-brand-green bg-brand-green-wash" : "border-gray-200 bg-white",
                         )}
                       >
-                        <span className={cn("text-[13px] font-bold leading-tight", active ? "text-[#14532D]" : "text-gray-900")}>{option.name}</span>
-                        <span className={cn("mt-0.5 text-[11px] font-semibold", active ? "text-[#14532D]" : "text-gray-600")}>
+                        <span className={cn("text-[13px] font-bold leading-tight", active ? "text-brand-green" : "text-gray-900")}>{option.name}</span>
+                        <span className={cn("mt-0.5 text-[11px] font-semibold", active ? "text-brand-green" : "text-gray-600")}>
                           {option.pricePesewas > 0 ? `+ ${formatGhs(option.pricePesewas)}` : "Included"}
                         </span>
                       </button>
@@ -176,14 +212,14 @@ export function MenuItemDetail({
                         key={option.id}
                         className={cn(
                           "flex min-h-11 items-center justify-between rounded-xl border bg-white px-3 py-2",
-                          active ? "border-[#14532D] bg-[#F5F7EE]" : "border-gray-200",
+                          active ? "border-brand-green bg-brand-green-wash" : "border-gray-200",
                           disabled && "opacity-50",
                         )}
                       >
                         <span className="min-w-0 pr-3">
                           <span className="block text-[13px] font-bold text-gray-900">{option.name}</span>
                           {option.description ? <span className="mt-0.5 block text-[11px] text-gray-600">{option.description}</span> : null}
-                          <span className={cn("mt-0.5 block text-[11px] font-semibold", active ? "text-[#14532D]" : "text-gray-600")}>
+                          <span className={cn("mt-0.5 block text-[11px] font-semibold", active ? "text-brand-green" : "text-gray-600")}>
                             + {formatGhs(option.pricePesewas)}{count > 1 ? ` each · ${formatGhs(option.pricePesewas * count)}` : ""}
                           </span>
                         </span>
@@ -193,17 +229,17 @@ export function MenuItemDetail({
                             onClick={() => setAddOnQuantity(group, option, 1)}
                             disabled={disabled}
                             aria-label={`Add ${option.name}`}
-                            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#14532D] text-[#14532D] disabled:cursor-not-allowed"
+                            className="flex size-8 shrink-0 items-center justify-center rounded-full border border-brand-green text-brand-green disabled:cursor-not-allowed"
                           >
                             <Plus className="size-4" />
                           </button>
                         ) : (
-                          <div className="flex shrink-0 items-center gap-3 rounded-full bg-white px-2 py-1 shadow-sm ring-1 ring-[#14532D]/20">
+                          <div className="flex shrink-0 items-center gap-3 rounded-full bg-white px-2 py-1 shadow-sm ring-1 ring-brand-green/20">
                             <button
                               type="button"
                               onClick={() => setAddOnQuantity(group, option, count - 1)}
                               aria-label={count === 1 ? `Remove ${option.name}` : `Decrease ${option.name}`}
-                              className="text-[#14532D]"
+                              className="text-brand-green"
                             >
                               <Minus className="size-4" />
                             </button>
@@ -213,7 +249,7 @@ export function MenuItemDetail({
                               onClick={() => setAddOnQuantity(group, option, count + 1)}
                               disabled={count >= MAX_OPTION_QUANTITY}
                               aria-label={`Increase ${option.name}`}
-                              className="text-[#14532D] disabled:cursor-not-allowed disabled:opacity-35"
+                              className="text-brand-green disabled:cursor-not-allowed disabled:opacity-35"
                             >
                               <Plus className="size-4" />
                             </button>
@@ -227,14 +263,14 @@ export function MenuItemDetail({
                       key={option.id}
                       className={cn(
                         "relative flex min-h-11 cursor-pointer items-center justify-between rounded-xl border bg-white px-3 py-2",
-                        active ? "border-[#14532D] bg-[#F5F7EE]" : "border-gray-200",
+                        active ? "border-brand-green bg-brand-green-wash" : "border-gray-200",
                         disabled && "cursor-not-allowed opacity-50",
                       )}
                     >
                       <span className="min-w-0 pr-3">
                         <span className="block text-[13px] font-bold text-gray-900">{option.name}</span>
                         {option.description ? <span className="mt-0.5 block text-[11px] text-gray-600">{option.description}</span> : null}
-                        <span className={cn("mt-0.5 block text-[11px] font-semibold", active ? "text-[#14532D]" : "text-gray-600")}>
+                        <span className={cn("mt-0.5 block text-[11px] font-semibold", active ? "text-brand-green" : "text-gray-600")}>
                           {option.pricePesewas > 0 ? `+ ${formatGhs(option.pricePesewas)}` : "Included"}
                         </span>
                       </span>
@@ -243,13 +279,24 @@ export function MenuItemDetail({
                         checked={active}
                         disabled={disabled}
                         onChange={(e) => handleOptionChange(group, option.id, e.target.checked)}
-                        className="size-4 rounded border-gray-300 text-[#14532D] focus:ring-[#14532D]"
+                        className="size-4 rounded border-gray-300 text-brand-green focus:ring-brand-green"
                         aria-label={`Add ${option.name}`}
                       />
                     </label>
                   );
                 })}
               </div>
+              {foldable && !pickedHidden ? (
+                <button
+                  type="button"
+                  onClick={() => setExpandedGroups((current) => ({ ...current, [group.id]: !open }))}
+                  aria-expanded={open}
+                  className="mt-2 inline-flex items-center gap-1 rounded-full px-1 py-1.5 text-[13px] font-semibold text-brand-green hover:underline"
+                >
+                  {open ? "Show fewer" : `Show ${hiddenCount} more ${group.name.toLowerCase().includes("extra") ? "extras" : "options"}`}
+                  <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden="true" />
+                </button>
+              ) : null}
             </section>
           );
         })}
@@ -261,10 +308,20 @@ export function MenuItemDetail({
             onChange={(e) => setSpecialInstructions(e.target.value.slice(0, 300))}
             placeholder="e.g. No onions, extra spicy, sauce on the side"
             rows={3}
-            className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none placeholder:text-gray-500 focus:border-[#14532D]"
+            className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none placeholder:text-gray-500 focus:border-brand-green"
           />
           <p className="mt-1 text-xs text-gray-500">{specialInstructions.length}/300</p>
         </section>
+
+        {isStoreOpen && product.isAvailable ? (
+          <MealPairings
+            products={pairings}
+            counts={pairingQty}
+            onChange={(id, next) =>
+              setPairingQty((current) => ({ ...current, [id]: Math.max(0, Math.min(MAX_PAIRING_QUANTITY, next)) }))
+            }
+          />
+        ) : null}
 
         <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-6 border-t border-gray-100 bg-white/98 px-4 pb-3 pt-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:backdrop-blur-none">
           <div className="flex items-center gap-2 min-[360px]:gap-3">
@@ -295,7 +352,7 @@ export function MenuItemDetail({
               disabled={!isStoreOpen || !product.isAvailable || missingRequired}
               className={cn(
                 "flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 whitespace-nowrap rounded-2xl px-4 py-2.5 text-sm font-semibold text-white min-[360px]:gap-3 min-[360px]:px-5 min-[360px]:text-base shadow-lg disabled:cursor-not-allowed disabled:opacity-50",
-                added ? "bg-[#15803D]" : "bg-[#14532D] hover:bg-[#113E24]",
+                added ? "bg-brand-green-soft" : "bg-brand-green hover:bg-brand-green-hover",
               )}
               aria-live="polite"
             >
@@ -312,20 +369,31 @@ export function MenuItemDetail({
           ) : limitNotice ? (
             <p className="mt-2 text-center text-xs font-medium text-amber-800" aria-live="polite">{limitNotice}</p>
           ) : added ? (
-            <p className="mt-2 text-center text-xs font-medium text-[#14532D]" aria-live="polite">Added to cart.</p>
+            <p className="mt-2 text-center text-xs font-medium text-brand-green" aria-live="polite">Added to cart.</p>
+          ) : pairingsCount > 0 ? (
+            <p className="mt-2 text-center text-xs font-medium text-gray-600" aria-live="polite">
+              Includes {pairingsCount} {pairingsCount === 1 ? "drink or side" : "drinks and sides"} ({formatGhs(pairingsTotal)})
+            </p>
           ) : null}
         </div>
 
-        <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-[#14532D]/10 bg-[#F5F7EE]/40 px-3 py-2 text-[11px] font-medium text-[#14532D]/75">
+        <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-brand-green/10 bg-brand-green-wash/40 px-3 py-2 text-[11px] font-medium text-brand-green/75">
           <Check className="size-3.5" aria-hidden="true" />
           <span>Freshly prepared</span>
-          <span className="text-[#14532D]/35" aria-hidden="true">•</span>
+          <span className="text-brand-green/35" aria-hidden="true">•</span>
           <span>Fast delivery</span>
         </div>
       </div>
     </div>
   );
 }
+
+function normalizeName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/** Add-on groups longer than this (plus one) show only this many until expanded. */
+const FOLD_AFTER = 3;
 
 function getInitialSelections(product: MenuProduct): Record<string, string[]> {
   return product.optionGroups.reduce<Record<string, string[]>>((selections, group) => {

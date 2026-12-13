@@ -8,7 +8,7 @@ export default function MenuLoading() {
           <div className="h-11 w-full animate-pulse rounded-full bg-gray-100" />
           <div className="mt-4 grid grid-cols-4 gap-2.5">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-[5.25rem] animate-pulse rounded-2xl border border-[#14532D]/10 bg-[#F4F6EE]" />
+              <div key={i} className="h-[5.25rem] animate-pulse rounded-2xl border border-brand-green/10 bg-brand-cream-warm" />
             ))}
           </div>
           <div className="mt-4 flex gap-2.5 overflow-hidden">

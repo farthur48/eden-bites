@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 
 import { WebsiteForm } from "@/components/admin/website-form";
 import { EmptyState } from "@/components/ui/empty-state";
+import { getMenuCategories } from "@/lib/data/categories";
 import { getBusinessSettings } from "@/lib/data/settings";
+import { getMenuProducts } from "@/lib/menu/catalog";
 import { hasPublicEnv } from "@/lib/env";
 import { parseSiteContent } from "@/lib/site-content";
 
@@ -16,7 +18,14 @@ export default async function AdminWebsitePage({
 }: {
   searchParams: Promise<{ saved?: string }>;
 }) {
-  const [{ saved }, settings] = await Promise.all([searchParams, getBusinessSettings()]);
+  const [{ saved }, settings, menu, categories] = await Promise.all([
+    searchParams,
+    getBusinessSettings(),
+    getMenuProducts(),
+    getMenuCategories(),
+  ]);
+  const specialsId = categories.find((c) => c.slug === "specials")?.id ?? null;
+  const specialIds = specialsId ? menu.products.filter((p) => p.categoryId === specialsId).map((p) => p.id) : [];
 
   if (!hasPublicEnv()) {
     return (
@@ -44,7 +53,7 @@ export default async function AdminWebsitePage({
       </div>
 
       {saved === "1" ? (
-        <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+        <p className="rounded-xl border border-brand-green/20 bg-brand-green-wash px-4 py-3 text-sm font-medium text-brand-green">
           Website updated. Changes are live now.
         </p>
       ) : null}
@@ -59,7 +68,11 @@ export default async function AdminWebsitePage({
         </div>
       ) : null}
 
-      <WebsiteForm content={parseSiteContent(settings?.site_content)} />
+      <WebsiteForm
+        content={parseSiteContent(settings?.site_content)}
+        defaultHeroIds={specialIds}
+        meals={menu.products.map((p) => ({ id: p.id, name: p.name, imageUrl: p.imageUrl, pricePesewas: p.pricePesewas, isAvailable: p.isAvailable }))}
+      />
     </div>
   );
 }

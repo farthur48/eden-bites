@@ -6,7 +6,15 @@ import type { Json } from "@/types/database";
  * Stored as one JSON document in store_settings.site_content; any missing or
  * blank field falls back to the default below, so the site never shows gaps.
  */
+export type HeroMode = "meals" | "headline";
+
 export type SiteContent = {
+  /** "meals": each slide shows that meal's name, price and link; "headline": the fixed text below. */
+  heroMode: HeroMode;
+  /** Meals shown in the homepage banner, in order. Empty = the Specials category. */
+  heroProductIds: string[];
+  /** Banner-only photos per meal id; meals without one use their menu photo. */
+  heroImages: Record<string, string>;
   heroTitle: string;
   heroSubtitle: string;
   heroButtonLabel: string;
@@ -24,6 +32,9 @@ export type SiteContent = {
 };
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
+  heroMode: "meals",
+  heroProductIds: [],
+  heroImages: {},
   heroTitle: "Good Food,\nGood Mood",
   heroSubtitle: "Delicious meals, freshly prepared for you.",
   heroButtonLabel: "Order Now",
@@ -46,6 +57,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
 };
 
 export const SITE_CONTENT_LIMITS = {
+  heroSlides: 6,
   heroTitle: 80,
   heroSubtitle: 160,
   heroButtonLabel: 30,
@@ -75,7 +87,21 @@ export function parseSiteContent(raw: Json | null | undefined): SiteContent {
     : [];
   const loginImage = text("loginImageUrl");
 
+  const heroIds = Array.isArray(value.heroProductIds)
+    ? value.heroProductIds.filter((id): id is string => typeof id === "string" && id.length <= 80)
+    : [];
+
+  const heroImages: Record<string, string> = {};
+  if (value.heroImages && typeof value.heroImages === "object" && !Array.isArray(value.heroImages)) {
+    for (const [id, url] of Object.entries(value.heroImages)) {
+      if (id.length <= 80 && typeof url === "string" && isAllowedImageUrl(url)) heroImages[id] = url;
+    }
+  }
+
   return {
+    heroMode: value.heroMode === "headline" ? "headline" : "meals",
+    heroImages,
+    heroProductIds: [...new Set(heroIds)].slice(0, SITE_CONTENT_LIMITS.heroSlides),
     heroTitle: text("heroTitle"),
     heroSubtitle: text("heroSubtitle"),
     heroButtonLabel: text("heroButtonLabel"),

@@ -1,15 +1,27 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-lime: #b5f522;
-  --color-brand-lime-deep: #9fdb16;
-  --color-brand-green: #174b20;
-  --color-brand-green-deep: #0e3215;
-  --color-brand-green-soft: #245c2e;
+  /* Green scale, darkest to lightest. Use these names, not raw hex codes. */
+  --color-brand-green-ink: #0b2711; /* footer, darkest surfaces */
+  --color-brand-green-deep: #0e3215; /* deep headings */
+  --color-brand-green-hover: #113e24; /* hover/pressed on the main green */
+  --color-brand-green: #14532d; /* main green: buttons, icons, borders, prices */
+  --color-brand-green-soft: #245c2e; /* gradient ends on dark banners */
+  --color-brand-green-tint: #ebf5d6; /* pale green badges */
+  --color-brand-green-wash: #f5f7ee; /* selected states, light backgrounds */
+  --color-brand-lime: #a3e635; /* lime accents, Order Now */
+  --color-brand-lime-deep: #93d62b; /* lime hover */
   --color-brand-black: #141414;
   --color-brand-white: #ffffff;
   --color-brand-cream: #f7f6ef;
   --color-brand-sand: #eceadf;
+  /* Warm accents: plantain gold and warm cream. Gold is for fills and badges,
+     never as text on white (too little contrast). */
+  --color-brand-gold: #f2a93b;
+  --color-brand-gold-deep: #d98a17;
+  --color-brand-gold-soft: #fdf1dc;
+  --color-brand-gold-ink: #4a3006;
+  --color-brand-cream-warm: #f8f1e3;
 
   --color-background: #fcfcf9;
   --color-foreground: #141414;
@@ -88,4 +100,17 @@
 [data-nextjs-toast],
 nextjs-portal {
   display: none !important;
+}
+
+/*
+ * iPhone Safari zooms the page in when a form field's text is under 16px and
+ * leaves it zoomed and off-centre. On phones and touch screens, force 16px.
+ * Deliberately outside any @layer so it beats Tailwind's text-sm / text-xs.
+ */
+@media (max-width: 767px), (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }

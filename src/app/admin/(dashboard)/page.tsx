@@ -77,7 +77,7 @@ export default async function AdminOverviewPage({
       ) : null}
 
       {params.store === "open" || params.store === "closed" ? (
-        <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+        <p className="rounded-xl border border-brand-green/20 bg-brand-green-wash px-4 py-3 text-sm font-medium text-brand-green">
           Store ordering is now {params.store === "open" ? "open" : "closed"}.
         </p>
       ) : params.store === "error" ? (
@@ -97,7 +97,7 @@ export default async function AdminOverviewPage({
                 </Link>
               ) : null}
               {summary.stats.pendingDeliveryFees > 0 ? (
-                <Link href="/admin/orders?fees=pending" className="flex items-center gap-3 rounded-2xl border border-orange-200 bg-orange-50 p-4 text-orange-900 transition-colors hover:bg-orange-100/70">
+                <Link href="/admin/orders?fees=pending" className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900 transition-colors hover:bg-amber-100/70">
                   <Clock3 className="size-5 shrink-0" />
                   <div><p className="text-sm font-semibold">{summary.stats.pendingDeliveryFees} delivery fee{summary.stats.pendingDeliveryFees === 1 ? "" : "s"} pending</p><p className="text-xs opacity-80">Confirm fees before completion</p></div>
                 </Link>

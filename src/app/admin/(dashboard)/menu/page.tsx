@@ -41,7 +41,7 @@ export default async function AdminMenuPage({
       </div>
 
       {saved && saved !== "error" ? (
-        <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+        <p className="rounded-xl border border-brand-green/20 bg-brand-green-wash px-4 py-3 text-sm font-medium text-brand-green">
           Menu updated successfully.
         </p>
       ) : saved === "error" ? (

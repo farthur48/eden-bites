@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 
 import { Container } from "@/components/layout/container";
+import { BackButton } from "@/components/ui/back-button";
 
 export const metadata: Metadata = {
   title: "Photo credits",
@@ -41,6 +42,7 @@ export default function CreditsPage() {
   return (
     <section className="bg-background py-12 sm:py-16 lg:py-20">
       <Container>
+        <BackButton className="-mt-4 mb-4 sm:-mt-6" />
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-[0.7rem] font-bold uppercase tracking-[0.22em] text-brand-green/60">
             Photography

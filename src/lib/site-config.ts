@@ -67,3 +67,12 @@ export function mapsHref(value: string): string {
     value,
   )}`;
 }
+
+/** WhatsApp chat link for a Ghana number (0XXXXXXXXX or 233…); null if it isn't one. */
+export function whatsappChatHref(value: string | null, text?: string): string | null {
+  if (!value) return null;
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("0") && digits.length === 10) digits = `233${digits.slice(1)}`;
+  if (!/^233\d{9}$/.test(digits)) return null;
+  return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}

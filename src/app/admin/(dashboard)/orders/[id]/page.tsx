@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Phone, MessageCircle } from "lucide-react";
 
 import { ConfirmForm } from "@/components/admin/confirm-form";
-import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
+import { ORDER_STATUS_STYLE } from "@/lib/orders/status-style";
 import { buttonStyles } from "@/components/ui/button";
 import { getOrderDetail } from "@/lib/data/orders";
 import { getBusinessSettings } from "@/lib/data/settings";
@@ -24,20 +25,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-function statusVariant(status: OrderStatus): BadgeVariant {
-  switch (status) {
-    case "completed":
-      return "success";
-    case "cancelled":
-      return "danger";
-    case "new":
-      return "warning";
-    case "out_for_delivery":
-      return "lime";
-    default:
-      return "default";
-  }
-}
 
 export default async function AdminOrderDetailPage({
   params,
@@ -72,13 +59,13 @@ export default async function AdminOrderDetailPage({
           <p className="mt-1 text-sm text-muted">Placed {formatDateTime(order.created_at)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={statusVariant(order.status)}>{formatOrderStatus(order.status)}</Badge>
+          <Badge className={ORDER_STATUS_STYLE[order.status]}>{formatOrderStatus(order.status)}</Badge>
           <Badge variant="outline"><span className="capitalize">{order.fulfilment_method}</span></Badge>
         </div>
       </div>
 
       {query.updated ? (
-        <p className={query.updated === "error" || query.updated === "invalid" || query.updated === "needs_fee" ? "rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800" : "rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"}>
+        <p className={query.updated === "error" || query.updated === "invalid" || query.updated === "needs_fee" ? "rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800" : "rounded-xl border border-brand-green/20 bg-brand-green-wash px-4 py-3 text-sm font-medium text-brand-green"}>
           {query.updated === "error"
             ? "The order status could not be updated."
             : query.updated === "invalid"
@@ -89,12 +76,12 @@ export default async function AdminOrderDetailPage({
         </p>
       ) : null}
       {query.fee ? (
-        <p className={query.fee === "saved" || query.fee === "reset" ? "rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" : "rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"}>
+        <p className={query.fee === "saved" || query.fee === "reset" ? "rounded-xl border border-brand-green/20 bg-brand-green-wash px-4 py-3 text-sm font-medium text-brand-green" : "rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"}>
           {query.fee === "saved" ? "Delivery fee saved." : query.fee === "reset" ? "Delivery fee reset to pending." : "Could not update delivery fee."}
         </p>
       ) : null}
       {query.payment ? (
-        <p className={query.payment === "saved" ? "rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" : "rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"}>
+        <p className={query.payment === "saved" ? "rounded-xl border border-brand-green/20 bg-brand-green-wash px-4 py-3 text-sm font-medium text-brand-green" : "rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"}>
           {query.payment === "saved" ? "Payment status updated." : "Could not update payment status."}
         </p>
       ) : null}

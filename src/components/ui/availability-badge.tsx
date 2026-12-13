@@ -17,7 +17,7 @@ export function AvailabilityBadge({
       <span
         className={cn(
           "size-1.5 rounded-full",
-          store.isOpen ? "bg-emerald-600" : "bg-red-600",
+          store.isOpen ? "bg-brand-green" : "bg-red-600",
         )}
         aria-hidden="true"
       />

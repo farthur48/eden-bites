@@ -7,7 +7,7 @@ import { Clock3, Minus, Plus, ShoppingBag, Star } from "lucide-react";
 import { buttonStyles } from "@/components/ui/button";
 import { createCartItem, makeCartItemKey, MAX_CART_QUANTITY } from "@/lib/cart/cart";
 import { addToCart, updateCartQuantity, useCart } from "@/lib/cart/store";
-import { formatGhs } from "@/lib/format";
+import { formatGhs, formatGhsCompact, formatPrepRange } from "@/lib/format";
 import { canQuickAdd } from "@/lib/menu";
 import type { MenuProduct } from "@/lib/menu/types";
 import { cn } from "@/lib/utils";
@@ -38,24 +38,27 @@ function QuickAddCounter({
   size: "sm" | "md";
 }) {
   const { count, increment, decrement } = useQuickAdd(product);
-  const button = size === "sm" ? "size-8 rounded-xl" : "size-10 rounded-xl";
+  const small = size === "sm";
+  const button = small ? "size-8 rounded-full hover:bg-white/15" : "size-10 rounded-xl hover:bg-black/5";
 
   if (count === 0) return null;
 
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-2 bg-[#A3E635] p-0.5 text-black",
-        size === "sm" ? "rounded-xl" : "w-full rounded-2xl",
+        "flex items-center justify-between",
+        small
+          ? "gap-0.5 rounded-full bg-brand-green p-0.5 text-white shadow-[0_6px_14px_-6px_rgba(20,83,45,0.7)]"
+          : "w-full gap-2 rounded-2xl bg-brand-lime p-0.5 text-black",
       )}
     >
       <button
         type="button"
         onClick={decrement}
         aria-label={count === 1 ? `Remove ${product.name} from cart` : `Decrease ${product.name} quantity`}
-        className={cn("flex items-center justify-center hover:bg-black/5", button)}
+        className={cn("flex items-center justify-center transition-colors", button)}
       >
-        <Minus className="size-4" strokeWidth={3} />
+        <Minus className={small ? "size-3.5" : "size-4"} strokeWidth={small ? 2.5 : 3} />
       </button>
       <span className="min-w-4 text-center text-sm font-extrabold" aria-live="polite">
         {count}
@@ -66,17 +69,26 @@ function QuickAddCounter({
         onClick={increment}
         disabled={count >= MAX_CART_QUANTITY}
         aria-label={`Increase ${product.name} quantity`}
-        className={cn("flex items-center justify-center hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-35", button)}
+        className={cn("flex items-center justify-center transition-colors disabled:cursor-not-allowed disabled:opacity-35", button)}
       >
-        <Plus className="size-4" strokeWidth={3} />
+        <Plus className={small ? "size-3.5" : "size-4"} strokeWidth={small ? 2.5 : 3} />
       </button>
     </div>
   );
 }
 
-function formatGhsCompact(pesewas: number): string {
-  const v = pesewas / 100;
-  return `GH₵ ${Number.isInteger(v) ? v.toFixed(0) : v.toString().replace(/\.00$/, "")}`;
+const CARD_BUTTON =
+  "-mr-1.5 flex h-11 w-10 items-center justify-center rounded-full transition-[color,transform] duration-150 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green";
+const CARD_BUTTON_ON = "text-gray-900 hover:text-black";
+
+function CardBagIcon() {
+  return (
+    <span className="flex flex-col items-center" aria-hidden="true">
+      <ShoppingBag className="size-6" strokeWidth={2} />
+      <span className="mt-[3px] h-[2px] w-4 rounded-full bg-current" />
+      <span className="mt-[2px] h-[2px] w-2 rounded-full bg-current" />
+    </span>
+  );
 }
 
 export function ProductCard({
@@ -86,6 +98,8 @@ export function ProductCard({
   ctaLabel = "Customize & Order",
   compact = false,
   variant = "default",
+  wide = false,
+  categoryLabel,
 }: {
   product: MenuProduct;
   isStoreOpen: boolean;
@@ -93,6 +107,10 @@ export function ProductCard({
   ctaLabel?: string;
   compact?: boolean;
   variant?: "default" | "grid";
+  /** Grid only: a full-width row card on phones, used for the specials. */
+  wide?: boolean;
+  /** Grid only: the item's category (e.g. "Drinks"), shown small above the name. */
+  categoryLabel?: string;
 }) {
   const available = isStoreOpen && product.isAvailable;
   const href = `/menu/${product.slug || product.id}`;
@@ -101,10 +119,90 @@ export function ProductCard({
   const quickAdd = available && quick.ready && canQuickAdd(product);
 
   if (variant === "grid") {
+    const addButton =
+      quickAdd && quick.count > 0 ? (
+        <QuickAddCounter product={product} size="sm" />
+      ) : quickAdd ? (
+        <button
+          type="button"
+          onClick={quick.increment}
+          aria-label={`Add ${product.name} to cart`}
+          className={cn(CARD_BUTTON, CARD_BUTTON_ON)}
+        >
+          <CardBagIcon />
+        </button>
+      ) : (
+        <Link
+          href={href}
+          aria-label={available ? `View ${product.name}` : `${product.name} unavailable`}
+          aria-disabled={!available}
+          tabIndex={available ? 0 : -1}
+          className={cn(CARD_BUTTON, available ? CARD_BUTTON_ON : "pointer-events-none text-gray-400")}
+        >
+          <CardBagIcon />
+        </Link>
+      );
+
+    const badges = (
+      <>
+        {product.isFeatured && available ? (
+          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-brand-gold px-2 py-0.5 text-[10px] font-bold text-brand-gold-ink shadow-sm">
+            <Star className="size-3 fill-white text-white" aria-hidden="true" />
+            Popular
+          </span>
+        ) : null}
+        {!product.isAvailable ? (
+          <span className="absolute bottom-2 left-2 rounded-full bg-black/70 px-2 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.12em] text-white">Sold out</span>
+        ) : !isStoreOpen ? (
+          <span className="absolute bottom-2 left-2 rounded-full bg-amber-100/95 px-2 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.12em] text-amber-900">Paused</span>
+        ) : null}
+      </>
+    );
+
+    // Prep times are shown only on the specials (the wide cards), as a range.
+    const prepTime =
+      wide && product.prepMinutes > 0 ? (
+        <p className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full bg-brand-gold-soft px-2 py-0.5 text-[11px] font-semibold text-brand-gold-ink">
+          <Clock3 className="size-3 text-brand-gold-deep" strokeWidth={2.5} aria-hidden="true" />
+          {formatPrepRange(product.prepMinutes)}
+        </p>
+      ) : null;
+
+    if (wide) {
+      return (
+        <article className="col-span-2 flex gap-3 rounded-2xl border border-gray-100 bg-white p-2 shadow-sm md:col-span-1 md:flex-col md:gap-0">
+          <Link href={href} className="block w-[42%] shrink-0 md:w-full" aria-label={`View ${product.name}`}>
+            <div className="relative aspect-square overflow-hidden rounded-xl bg-brand-sand">
+              <Image
+                src={product.imageUrl}
+                alt={product.imageAlt}
+                fill
+                priority={priority}
+                sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 42vw"
+                className={cn("object-cover", !available && "grayscale-[25%]")}
+              />
+              {badges}
+            </div>
+          </Link>
+          <div className="flex min-w-0 flex-1 flex-col py-1 pr-1 md:mt-2 md:px-0.5 md:py-0">
+            <Link href={href} className="block">
+              <h3 className="text-base font-bold leading-snug text-gray-900">{product.name}</h3>
+            </Link>
+            <p className="mt-1 line-clamp-3 text-xs leading-[1.45] text-gray-500">{product.description}</p>
+            {prepTime}
+            <div className="mt-auto flex items-center justify-between gap-1 pt-2">
+              <p className="whitespace-nowrap text-base font-extrabold text-gray-900">{formatGhsCompact(product.pricePesewas)}</p>
+              {addButton}
+            </div>
+          </div>
+        </article>
+      );
+    }
+
     return (
-      <article className="flex flex-col rounded-2xl border border-gray-100 bg-white p-2.5 shadow-sm">
+      <article className="flex flex-col rounded-2xl border border-gray-100 bg-white p-2 shadow-sm">
         <Link href={href} className="block" aria-label={`View ${product.name}`}>
-          <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-brand-sand">
+          <div className="relative aspect-square overflow-hidden rounded-xl bg-brand-sand">
             <Image
               src={product.imageUrl}
               alt={product.imageAlt}
@@ -113,50 +211,23 @@ export function ProductCard({
               sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 45vw"
               className={cn("object-cover", !available && "grayscale-[25%]")}
             />
-            {product.isFeatured && available ? (
-              <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-gray-900 shadow-sm">
-                <Star className="size-3 fill-[#FACC15] text-[#FACC15]" aria-hidden="true" />
-                Popular
-              </span>
-            ) : null}
-            {!product.isAvailable ? (
-              <span className="absolute bottom-2 left-2 rounded-full bg-black/70 px-2 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.12em] text-white">Sold out</span>
-            ) : !isStoreOpen ? (
-              <span className="absolute bottom-2 left-2 rounded-full bg-amber-100/95 px-2 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.12em] text-amber-900">Paused</span>
-            ) : null}
+            {badges}
           </div>
         </Link>
-        <div className="mt-2 flex flex-1 flex-col">
+        <div className="mt-2 flex flex-1 flex-col px-0.5">
+          {categoryLabel ? (
+            <p className="mb-1 w-fit rounded-full bg-brand-gold-soft px-1.5 py-px text-[10px] font-bold uppercase tracking-[0.08em] text-brand-gold-ink">
+              {singularLabel(categoryLabel)}
+            </p>
+          ) : null}
           <Link href={href} className="block">
-            <h3 className="line-clamp-1 text-sm font-bold text-gray-900">{product.name}</h3>
+            <h3 className="line-clamp-2 text-sm font-bold leading-snug text-gray-900">{product.name}</h3>
           </Link>
-          <div className="mt-auto flex items-center justify-between pt-2">
-            <p className="text-sm font-extrabold text-[#15803D]">{formatGhsCompact(product.pricePesewas)}</p>
-            {quickAdd && quick.count > 0 ? (
-              <QuickAddCounter product={product} size="sm" />
-            ) : quickAdd ? (
-              <button
-                type="button"
-                onClick={quick.increment}
-                aria-label={`Add ${product.name} to cart`}
-                className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#A3E635] text-black transition-colors hover:bg-[#93d62b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D]"
-              >
-                <ShoppingBag className="size-4" strokeWidth={2.5} aria-hidden="true" />
-              </button>
-            ) : (
-            <Link
-              href={href}
-              aria-label={available ? `View ${product.name}` : `${product.name} unavailable`}
-              aria-disabled={!available}
-              tabIndex={available ? 0 : -1}
-              className={cn(
-                "flex h-8 w-8 items-center justify-center rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D]",
-                available ? "bg-[#A3E635] text-black hover:bg-[#93d62b]" : "pointer-events-none bg-gray-200 text-gray-500",
-              )}
-            >
-              <ShoppingBag className="size-4" strokeWidth={2.5} aria-hidden="true" />
-            </Link>
-            )}
+          <p className="mt-0.5 line-clamp-2 text-[11px] leading-[1.4] text-gray-500">{product.tagline}</p>
+          {prepTime}
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-x-1 gap-y-2 pt-1.5">
+            <p className="whitespace-nowrap text-base font-extrabold tracking-tight text-gray-900 md:text-lg">{formatGhsCompact(product.pricePesewas)}</p>
+            {addButton}
           </div>
         </div>
       </article>
@@ -182,7 +253,7 @@ export function ProductCard({
           ) : !isStoreOpen ? (
             <span className="rounded-full bg-amber-100/95 px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-amber-900">Orders paused</span>
           ) : product.isFeatured ? (
-            <span className="rounded-full bg-brand-lime px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-brand-black">Popular</span>
+            <span className="rounded-full bg-brand-gold px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-brand-gold-ink">Popular</span>
           ) : null}
         </div>
       </Link>
@@ -205,9 +276,6 @@ export function ProductCard({
         <p className={cn("mt-2 text-sm leading-6 text-muted", compact ? "line-clamp-1" : "line-clamp-2")}>{product.description}</p>
 
         <div className="mt-3 flex flex-wrap items-center gap-2 text-[0.68rem] font-semibold text-brand-green/60">
-          {product.prepMinutes ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-brand-cream px-2 py-1"><Clock3 className="size-3" /> {product.prepMinutes} min</span>
-          ) : null}
           {!compact && product.serves ? <span className="rounded-full bg-brand-cream px-2 py-1">{product.serves}</span> : null}
           {!compact && (product.tags ?? []).slice(0, 2).map((tag) => (
             <span key={tag} className="rounded-full bg-brand-cream px-2 py-1">{tag}</span>
@@ -242,4 +310,10 @@ export function ProductCard({
       </div>
     </article>
   );
+}
+
+/** "Drinks" -> "Drink", "Sides" -> "Side": the label sits on a single item. */
+function singularLabel(name: string) {
+  const trimmed = name.trim();
+  return /[^s]s$/i.test(trimmed) ? trimmed.slice(0, -1) : trimmed;
 }

@@ -304,7 +304,7 @@ export function MenuForm({
                   type="checkbox"
                   name="isActive"
                   defaultChecked={product?.is_active ?? true}
-                  className="size-4 accent-[#174b20]"
+                  className="size-4 accent-brand-green"
                 />
                 Active on the menu
               </label>
@@ -313,7 +313,7 @@ export function MenuForm({
                   type="checkbox"
                   name="isFeatured"
                   defaultChecked={product?.is_featured ?? false}
-                  className="size-4 accent-[#174b20]"
+                  className="size-4 accent-brand-green"
                 />
                 Feature on homepage
               </label>
@@ -387,7 +387,7 @@ export function MenuForm({
                             required: event.target.checked,
                           })
                         }
-                        className="size-4 accent-[#174b20]"
+                        className="size-4 accent-brand-green"
                       />
                       Required
                     </label>
@@ -401,7 +401,7 @@ export function MenuForm({
                             maxSelections: 1,
                           })
                         }
-                        className="size-4 accent-[#174b20]"
+                        className="size-4 accent-brand-green"
                       />
                       Pick one
                     </label>
@@ -412,7 +412,7 @@ export function MenuForm({
                         onChange={() =>
                           updateGroup(group.id, { selection: "multiple" })
                         }
-                        className="size-4 accent-[#174b20]"
+                        className="size-4 accent-brand-green"
                       />
                       Pick multiple
                     </label>
@@ -479,7 +479,7 @@ export function MenuForm({
                               type="checkbox"
                               checked={option.isAvailable}
                               onChange={(event) => updateOption(group.id, option.id, { isAvailable: event.target.checked })}
-                              className="size-4 accent-[#174b20]"
+                              className="size-4 accent-brand-green"
                             />
                             Available
                           </label>

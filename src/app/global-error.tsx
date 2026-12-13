@@ -38,7 +38,7 @@ export default function GlobalError({
               fontWeight: 700,
               letterSpacing: "0.22em",
               textTransform: "uppercase",
-              color: "#174B20",
+              color: "#14532D",
               opacity: 0.7,
             }}
           >
@@ -64,7 +64,7 @@ export default function GlobalError({
               padding: "0 1.75rem",
               border: "none",
               borderRadius: "0.75rem",
-              backgroundColor: "#b5f522",
+              backgroundColor: "#A3E635",
               color: "#141414",
               fontSize: "0.95rem",
               fontWeight: 700,

@@ -30,6 +30,8 @@ export function MenuExperience({
   cardVariant = "default",
   initialQuery = "",
   initialCategory = "",
+  wideProductIds = [],
+  categoryNames = {},
 }: {
   products: MenuProduct[];
   store: StoreAvailability;
@@ -40,6 +42,10 @@ export function MenuExperience({
   initialQuery?: string;
   initialCategory?: string;
   linkToDetail?: boolean;
+  /** Grid only: products shown as full-width row cards on phones (the specials). */
+  wideProductIds?: string[];
+  /** Grid only: category id -> name, for the small label on each card. */
+  categoryNames?: Record<string, string>;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [filter, setFilter] = useState<Filter>("all");
@@ -117,8 +123,11 @@ export function MenuExperience({
           </button>
         </div>
       ) : (
-        <div className={cn("grid grid-cols-2", cardVariant === "grid" ? "gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-5" : "gap-3 sm:gap-6")}>
-          {filtered.map((product, index) => (
+        <div className={cn("grid grid-flow-row-dense grid-cols-2", cardVariant === "grid" ? "gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-5" : "gap-3 sm:gap-6")}>
+          {[
+            ...filtered.filter((p) => wideProductIds.includes(p.id)),
+            ...filtered.filter((p) => !wideProductIds.includes(p.id)),
+          ].map((product, index) => (
             <ProductCard
               key={product.id}
               product={product}
@@ -127,6 +136,8 @@ export function MenuExperience({
               ctaLabel={ctaLabel}
               compact={compactCards}
               variant={cardVariant}
+              wide={cardVariant === "grid" && wideProductIds.includes(product.id)}
+              categoryLabel={product.categoryId ? categoryNames[product.categoryId] : undefined}
             />
           ))}
         </div>

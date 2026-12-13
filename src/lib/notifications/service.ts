@@ -147,7 +147,7 @@ function buildEmailRow(
     event,
     status: reason ? ("skipped" as const) : ("pending" as const),
     recipient,
-    provider: "gmail",
+    provider: "smtp",
     payload: payload as unknown as Json,
     attempt_count: 0,
     max_attempts: 5,
@@ -284,11 +284,11 @@ async function deliverEmail(row: NotificationRow): Promise<"sent" | "failed" | "
   const config = getEmailServerConfig();
   const now = new Date().toISOString();
   if (!config) {
-    await supabase.from("order_notifications").update({ status: "skipped", provider: "gmail", error_message: "Email notifications are not configured.", updated_at: now } as never).eq("id", row.id);
+    await supabase.from("order_notifications").update({ status: "skipped", provider: "smtp", error_message: "Email notifications are not configured.", updated_at: now } as never).eq("id", row.id);
     return "skipped";
   }
   if (!row.recipient) {
-    await supabase.from("order_notifications").update({ status: "skipped", provider: "gmail", error_message: "Email recipient is missing.", updated_at: now } as never).eq("id", row.id);
+    await supabase.from("order_notifications").update({ status: "skipped", provider: "smtp", error_message: "Email recipient is missing.", updated_at: now } as never).eq("id", row.id);
     return "skipped";
   }
   if (row.attempt_count >= row.max_attempts) {
@@ -308,10 +308,10 @@ async function deliverEmail(row: NotificationRow): Promise<"sent" | "failed" | "
       subject,
       text,
     });
-    await markSent(row, "gmail", typeof info.messageId === "string" ? info.messageId : null);
+    await markSent(row, "smtp", typeof info.messageId === "string" ? info.messageId : null);
     return "sent";
   } catch (error) {
-    return await markFailed(row, safeError(error), "gmail");
+    return await markFailed(row, safeError(error), "smtp");
   }
 }
 

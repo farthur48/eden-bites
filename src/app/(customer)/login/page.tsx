@@ -42,14 +42,14 @@ export default async function CustomerLoginPage({
           className="object-cover"
           priority
         />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#0b2711]/90 via-[#0b2711]/30 to-transparent" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-brand-green-ink/90 via-brand-green-ink/30 to-transparent" />
         <div className="absolute left-10 top-10">
           <BrandLogo variant="light" logoUrl={profile.settings?.logo_url} storeName={storeName} imageClassName="h-20" priority />
         </div>
         <div className="absolute inset-x-10 bottom-10 text-white">
           <p className="font-display text-4xl font-extrabold leading-tight">{profile.content.loginTitle}</p>
           <p className="mt-2 max-w-md text-sm text-white/80">{profile.content.loginText}</p>
-          <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-[#A3E635]">
+          <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-brand-lime">
             {trustItems.map(({ icon: Icon, label }) => (
               <li key={label} className="inline-flex items-center gap-1.5">
                 <Icon className="size-4" aria-hidden="true" /> {label}
@@ -60,7 +60,7 @@ export default async function CustomerLoginPage({
       </aside>
 
       <div className="relative flex min-h-dvh flex-col overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#F2F8E4] lg:hidden" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-brand-green-wash lg:hidden" />
 
         <header className="relative flex items-center justify-between px-6 pt-6 lg:hidden">
           <BrandLogo logoUrl={profile.settings?.logo_url} storeName={storeName} imageClassName="h-16" priority />
@@ -75,7 +75,7 @@ export default async function CustomerLoginPage({
           </div>
         </div>
 
-        <footer className="relative grid grid-cols-3 divide-x divide-gray-300 bg-[#F4F6EE] px-6 py-4 text-center text-xs font-semibold text-[#14532D] lg:hidden">
+        <footer className="relative grid grid-cols-3 divide-x divide-gray-300 bg-brand-cream-warm px-6 py-4 text-center text-xs font-semibold text-brand-green lg:hidden">
           {trustItems.map(({ icon: Icon, label }) => (
             <div key={label} className="flex flex-col items-center gap-1 px-1">
               <Icon className="size-4" aria-hidden="true" />

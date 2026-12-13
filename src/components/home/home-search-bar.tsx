@@ -26,7 +26,7 @@ export function HomeSearchBar({ defaultValue = "" }: { defaultValue?: string }) 
         placeholder="Search for meals..."
         autoComplete="off"
         enterKeyHint="search"
-        className="h-11 w-full rounded-full bg-gray-100 px-4 pl-11 pr-4 text-sm text-foreground placeholder:text-gray-500 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#A3E635]/50"
+        className="h-11 w-full rounded-full bg-gray-100 px-4 pl-11 pr-4 text-sm text-foreground placeholder:text-gray-500 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-lime/50"
         aria-label="Search for meals"
       />
     </form>

@@ -7,7 +7,7 @@
   # These are non-secret values (public API endpoint, sender name, business
   # contact phone/email) that legitimately appear in source and docs.
   # Real secrets (API keys, passwords, service role keys) remain scanned.
-  SECRETS_SCAN_OMIT_KEYS = "SASUSYNC_BASE_URL,SMS_BUSINESS_TO,SMS_SENDER_ID,EMAIL_BUSINESS_TO,EMAIL_FROM,GMAIL_USER,NEXT_PUBLIC_SUPABASE_URL,SMS_NOTIFICATIONS_ENABLED,EMAIL_NOTIFICATIONS_ENABLED"
+  SECRETS_SCAN_OMIT_KEYS = "SASUSYNC_BASE_URL,SMS_BUSINESS_TO,SMS_SENDER_ID,EMAIL_BUSINESS_TO,EMAIL_FROM,SMTP_HOST,SMTP_PORT,SMTP_SECURE,SMTP_USER,NEXT_PUBLIC_SUPABASE_URL,SMS_NOTIFICATIONS_ENABLED,EMAIL_NOTIFICATIONS_ENABLED"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"

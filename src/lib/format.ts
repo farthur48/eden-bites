@@ -14,6 +14,16 @@ export function formatOptionLabel(name: string, quantity = 1): string {
   return quantity > 1 ? `${quantity}× ${name}` : name;
 }
 
+/**
+ * Prep time as an honest range around the kitchen's estimate, rounded to
+ * 5 minutes: 25 → "20–30 min", 10 → "5–15 min".
+ */
+export function formatPrepRange(minutes: number): string {
+  const low = Math.max(5, Math.round((minutes - 5) / 5) * 5);
+  const high = Math.max(low + 5, Math.round((minutes + 5) / 5) * 5);
+  return `${low}–${high} min`;
+}
+
 export function formatDateTime(value: string): string {
   return new Intl.DateTimeFormat("en-GH", {
     dateStyle: "medium",
@@ -57,4 +67,10 @@ export function formatPaymentStatus(status: string): string {
     default:
       return formatOrderStatus(status);
   }
+}
+
+/** "GH₵ 70" (no decimals when the price is whole); for compact price tags. */
+export function formatGhsCompact(pesewas: number): string {
+  const v = pesewas / 100;
+  return `GH₵ ${Number.isInteger(v) ? v.toFixed(0) : v.toString().replace(/\.00$/, "")}`;
 }

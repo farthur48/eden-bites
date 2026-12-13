@@ -195,7 +195,7 @@ export function ProductCustomizer({
                               onChange={(event) =>
                                 handleOptionChange(group, option.id, event.target.checked)
                               }
-                              className="mt-0.5 size-4 shrink-0 accent-[#174b20]"
+                              className="mt-0.5 size-4 shrink-0 accent-brand-green"
                             />
                             <span className="min-w-0 flex-1">
                               <span className="flex items-baseline justify-between gap-3">

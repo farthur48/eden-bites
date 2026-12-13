@@ -68,6 +68,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...pages,
     ...mealPages,
+    { url: new URL("/about", siteUrl).toString(), lastModified: now, changeFrequency: "monthly", priority: 0.5 },
+    { url: new URL("/contact", siteUrl).toString(), lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: new URL("/credits", siteUrl).toString(), lastModified: now, changeFrequency: "monthly", priority: 0.3 },
   ];
 }

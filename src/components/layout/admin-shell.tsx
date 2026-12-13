@@ -17,7 +17,7 @@ export function AdminShell({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-dvh bg-[#f4f5f1]">
+    <div className="min-h-dvh bg-brand-cream">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-brand-green-deep/10 bg-brand-green-deep lg:flex">
         <div className="flex h-[4.5rem] items-center border-b border-white/10 px-6">
           <BrandLogo variant="light" compact href="/admin" logoUrl={logoUrl} />

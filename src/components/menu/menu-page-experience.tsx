@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { Search, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { ArrowUpDown, Check, Search, X } from "lucide-react";
 
 import { ProductCard } from "@/components/menu/product-card";
 import type { MenuCategory, MenuProduct } from "@/lib/menu/types";
@@ -27,6 +27,13 @@ function matchesCategory(product: MenuProduct, category: MenuCategory): boolean 
   return matchesCategoryByKeyword(product, category);
 }
 
+const CATEGORY_PILL =
+  "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border text-[13px] font-semibold transition-colors";
+const CATEGORY_PILL_ON = "border-brand-green bg-brand-green text-white";
+const CATEGORY_PILL_OFF = "border-gray-200 bg-white text-gray-900 hover:border-brand-green/30";
+
+const SORT_LABELS = { all: "Recommended", popular: "Popular first", fastest: "Fastest first" } as const;
+
 function featuredFirst(products: MenuProduct[]): MenuProduct[] {
   return [...products].sort((a, b) => (a.isFeatured === b.isFeatured ? 0 : a.isFeatured ? -1 : 1));
 }
@@ -37,19 +44,53 @@ export function MenuPageExperience({
   store,
   initialQuery = "",
   initialCategory = "",
+  initialSort = "all",
 }: {
   products: MenuProduct[];
   categories: MenuCategory[];
   store: StoreAvailability;
   initialQuery?: string;
   initialCategory?: string;
+  initialSort?: "all" | "popular" | "fastest";
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCategory || "");
-  const [pill, setPill] = useState<"all" | "popular" | "fastest">("all");
+  const [pill, setPill] = useState<"all" | "popular" | "fastest">(initialSort);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [sortOpen, setSortOpen] = useState(false);
+
+  // A light fade on the right of the category row shows there's more to scroll to.
+  const pillRow = useRef<HTMLDivElement>(null);
+  const [pillMoreRight, setPillMoreRight] = useState(false);
+  const updatePillEdges = useCallback(() => {
+    const el = pillRow.current;
+    if (!el) return;
+    setPillMoreRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+  useEffect(() => {
+    const el = pillRow.current;
+    if (!el) return;
+    updatePillEdges();
+    const observer = new ResizeObserver(updatePillEdges);
+    observer.observe(el);
+    // A one-time nudge so people notice the row scrolls (skipped for reduced motion).
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const canNudge =
+      el.scrollWidth > el.clientWidth + 4 &&
+      el.scrollLeft === 0 &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (canNudge) {
+      timer = setTimeout(() => {
+        el.scrollTo({ left: 56, behavior: "smooth" });
+        timer = setTimeout(() => el.scrollTo({ left: 0, behavior: "smooth" }), 550);
+      }, 700);
+    }
+    return () => {
+      observer.disconnect();
+      if (timer) clearTimeout(timer);
+    };
+  }, [updatePillEdges]);
 
   const filterKey = `${query.trim().toLowerCase()}|${category}|${pill}`;
   const showAll = expandedKey === filterKey;
@@ -59,13 +100,16 @@ export function MenuPageExperience({
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (category) params.set("category", category);
+    if (pill !== "all") params.set("sort", pill);
     const qs = params.toString();
     const url = qs ? `${pathname}?${qs}` : pathname;
     const t = window.setTimeout(() => {
-      router.replace(url, { scroll: false });
+      // Keep the address shareable without re-rendering the page on the server
+      // (a server round trip per tap could land late and undo newer choices).
+      window.history.replaceState(window.history.state, "", url);
     }, 250);
     return () => window.clearTimeout(t);
-  }, [query, category, pathname, router]);
+  }, [query, category, pill, pathname]);
 
   const hasFastestData = useMemo(() => products.some((p) => (p.prepMinutes ?? 0) > 0), [products]);
 
@@ -99,9 +143,19 @@ export function MenuPageExperience({
     return { displayProducts: base, totalCount: base.length, noExactMatch };
   }, [products, categories, query, category, pill, showAll]);
 
+  // Specials show as wide cards. Keep them together at the top so the
+  // two-per-row cards below never leave gaps (except when sorting by speed).
+  const specialsId = categories.find((c) => c.slug === "specials")?.id ?? null;
+  const categoryNames = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
+  const isWide = (p: MenuProduct) =>
+    specialsId ? p.categoryId === specialsId : p.optionGroups.length > 0;
+  const orderedProducts =
+    pill === "fastest"
+      ? displayProducts
+      : [...displayProducts.filter(isWide), ...displayProducts.filter((p) => !isWide(p))];
+
   const qTrim = query.trim();
   const isDefaultView = !qTrim && !category && pill === "all";
-  const activeLabel = pill === "all" ? "All" : pill === "popular" ? "Popular" : "Fastest";
   const showClear = qTrim || category || pill !== "all" || noExactMatch;
   const canShowMore = !isDefaultView && !showAll && totalCount >= 6;
 
@@ -116,7 +170,7 @@ export function MenuPageExperience({
           placeholder="Search for meals..."
           autoComplete="off"
           enterKeyHint="search"
-          className="h-11 w-full rounded-full bg-gray-100 px-4 pl-11 pr-10 text-sm text-foreground placeholder:text-gray-500 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#A3E635]/50"
+          className="h-11 w-full rounded-full bg-gray-100 px-4 pl-11 pr-10 text-sm text-foreground placeholder:text-gray-500 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-lime/50"
           aria-label="Search for meals"
         />
         {qTrim ? (
@@ -130,95 +184,117 @@ export function MenuPageExperience({
           </button>
         ) : null}
       </div>
-      <div className="mt-2 flex items-center justify-between gap-2 min-h-[1.25rem]" aria-live="polite">
-        <p className="text-xs font-medium text-[#14532D]/80">
+      <div className={cn("flex items-center justify-between gap-2", qTrim || showClear ? "mt-2 min-h-[1.25rem]" : "h-0 overflow-hidden")} aria-live="polite">
+        <p className="text-xs font-medium text-brand-green/80">
           {noExactMatch ? "No exact matches — showing recommended meals" : qTrim ? `${displayProducts.length} result${displayProducts.length === 1 ? "" : "s"}` : ""}
         </p>
         {showClear ? (
           <button
             type="button"
             onClick={() => { setQuery(""); setCategory(""); setPill("all"); }}
-            className="text-xs font-semibold text-[#14532D] underline decoration-[#14532D]/30 underline-offset-2"
+            className="text-xs font-semibold text-brand-green underline decoration-brand-green/30 underline-offset-2"
           >
             Clear
           </button>
         ) : null}
       </div>
-      {/* Category selector */}
-      <div className="mt-4 flex gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-4 sm:overflow-visible lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
-        {categories.map((tab) => {
-          const active = category === tab.slug;
-          return (
-            <div key={tab.id} className="flex min-w-[4.5rem] flex-1 flex-col items-center">
+      {/* Categories (one scrolling row) + sort */}
+      <div className="mt-3 flex items-center gap-2">
+        <div className="relative -ml-4 min-w-0 flex-1 sm:ml-0">
+        <div
+          ref={pillRow}
+          onScroll={updatePillEdges}
+          className="flex gap-2 overflow-x-auto py-1 pl-4 pr-6 [scrollbar-width:none] sm:pl-0 [&::-webkit-scrollbar]:hidden"
+        >
+          <button
+            type="button"
+            onClick={() => setCategory("")}
+            aria-pressed={!category}
+            className={cn(CATEGORY_PILL, !category ? CATEGORY_PILL_ON : CATEGORY_PILL_OFF, "px-4")}
+          >
+            All
+          </button>
+          {categories.map((tab) => {
+            const active = category === tab.slug;
+            return (
               <button
+                key={tab.id}
                 type="button"
                 onClick={() => setCategory(active ? "" : tab.slug)}
                 aria-pressed={active}
-                className={cn(
-                  "relative flex w-full flex-col items-center justify-center rounded-2xl border bg-[#F4F6EE] px-1.5 py-3 text-center shadow-sm transition-all",
-                  active
-                    ? "border-[1.5px] border-[#14532D] shadow-md"
-                    : "border-[#14532D]/10 hover:border-[#14532D]/20 hover:shadow-md",
-                )}
+                className={cn(CATEGORY_PILL, active ? CATEGORY_PILL_ON : CATEGORY_PILL_OFF, "pl-1 pr-3.5")}
               >
-                <span className={cn("relative flex size-10 items-center justify-center overflow-hidden rounded-full", active ? "ring-2 ring-[#A3E635]/60" : "bg-white")}>
-                  <Image src={tab.imageUrl} alt="" fill sizes="40px" className="object-cover" />
+                <span className={cn("relative size-7 shrink-0 overflow-hidden rounded-full", active ? "ring-2 ring-white/70" : "bg-brand-cream-warm")}>
+                  <Image src={tab.imageUrl} alt="" fill sizes="28px" className="object-cover" />
                 </span>
-                <span className="mt-1.5 whitespace-nowrap text-[13px] font-semibold text-gray-900">{tab.name}</span>
+                {tab.name}
               </button>
-              {active ? <span className="mt-1.5 h-1 w-14 rounded-full bg-[#A3E635]" /> : <span className="mt-1.5 h-1 w-14" />}
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white/85 to-transparent transition-opacity duration-200",
+              pillMoreRight ? "opacity-100" : "opacity-0",
+            )}
+          />
+        </div>
 
-      {/* Filter & sort pills */}
-      <div className="mt-4 flex items-center gap-2.5 overflow-x-auto pb-0.5">
-        <button
-          type="button"
-          onClick={() => setPill("all")}
-          className={cn(
-            "shrink-0 rounded-full px-5 py-2.5 text-xs font-semibold",
-            pill === "all" ? "bg-[#14532D] text-white" : "border border-gray-200 bg-white text-gray-900",
-          )}
-        >
-          All
-        </button>
-        <button
-          type="button"
-          onClick={() => setPill("popular")}
-          className={cn(
-            "shrink-0 rounded-full px-5 py-2.5 text-xs font-semibold",
-            pill === "popular" ? "bg-[#14532D] text-white" : "border border-gray-200 bg-white text-gray-900",
-          )}
-        >
-          Popular
-        </button>
-        <button
-          type="button"
-          onClick={() => setPill("fastest")}
-          disabled={!hasFastestData}
-          className={cn(
-            "shrink-0 rounded-full px-5 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40",
-            pill === "fastest" ? "bg-[#14532D] text-white" : "border border-gray-200 bg-white text-gray-900",
-          )}
-        >
-          Fastest
-        </button>
+        <span aria-hidden="true" className="h-7 w-px shrink-0 bg-gray-200" />
+
+        <div className="relative shrink-0">
+          <button
+            type="button"
+            onClick={() => setSortOpen((open) => !open)}
+            aria-haspopup="menu"
+            aria-expanded={sortOpen}
+            aria-label={`Sort: ${SORT_LABELS[pill]}`}
+            className={cn(
+              "inline-flex h-10 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors",
+              pill === "all" ? "border-gray-200 bg-white text-gray-900 hover:border-brand-green/30" : "border-brand-green bg-brand-green-wash text-brand-green",
+            )}
+          >
+            <ArrowUpDown className="size-4" aria-hidden="true" />
+            {pill === "all" ? "Sort" : SORT_LABELS[pill]}
+          </button>
+          {sortOpen ? (
+            <>
+              <button type="button" aria-label="Close sort menu" className="fixed inset-0 z-30 cursor-default" onClick={() => setSortOpen(false)} />
+              <div role="menu" className="absolute right-0 top-full z-40 mt-2 w-48 overflow-hidden rounded-2xl border border-gray-100 bg-white p-1 shadow-lg">
+                {(["all", "popular", "fastest"] as const).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={pill === key}
+                    disabled={key === "fastest" && !hasFastestData}
+                    onClick={() => { setPill(key); setSortOpen(false); }}
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-medium text-gray-900 hover:bg-brand-green-wash disabled:opacity-40"
+                  >
+                    {SORT_LABELS[key]}
+                    {pill === key ? <Check className="size-4 text-brand-green" aria-hidden="true" /> : null}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : null}
+        </div>
       </div>
-      <p className="mt-2 text-xs text-gray-500">Showing: <span className="font-semibold text-[#14532D]">{activeLabel}</span></p>
 
       {/* Grid */}
       {displayProducts.length > 0 ? (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
-            {displayProducts.map((product, index) => (
+          <div className="mt-4 grid grid-flow-row-dense grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
+            {orderedProducts.map((product, index) => (
               <ProductCard
                 key={product.id}
                 product={product}
                 isStoreOpen={store.isOpen}
                 priority={index < 2}
                 variant="grid"
+                wide={isWide(product)}
+                categoryLabel={categoryNames.get(product.categoryId ?? "")}
               />
             ))}
           </div>
@@ -226,7 +302,7 @@ export function MenuPageExperience({
             <button
               type="button"
               onClick={() => setExpandedKey(filterKey)}
-              className="mt-4 w-full rounded-full border border-[#14532D]/20 bg-white py-2.5 text-sm font-semibold text-[#14532D] hover:bg-[#F4F6EE]"
+              className="mt-4 w-full rounded-full border border-brand-green/20 bg-white py-2.5 text-sm font-semibold text-brand-green hover:bg-brand-cream-warm"
             >
               Show more meals
             </button>
