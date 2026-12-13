@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Clock3, Minus, Plus, Star } from "lucide-react";
+import { Clock3, Minus, Plus, ShoppingBag, Star } from "lucide-react";
 
 import { buttonStyles } from "@/components/ui/button";
 import { createCartItem, makeCartItemKey, MAX_CART_QUANTITY } from "@/lib/cart/cart";
@@ -141,7 +141,7 @@ export function ProductCard({
                 aria-label={`Add ${product.name} to cart`}
                 className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#A3E635] text-black transition-colors hover:bg-[#93d62b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14532D]"
               >
-                <Plus className="size-4" strokeWidth={3} aria-hidden="true" />
+                <ShoppingBag className="size-4" strokeWidth={2.5} aria-hidden="true" />
               </button>
             ) : (
             <Link
@@ -154,7 +154,7 @@ export function ProductCard({
                 available ? "bg-[#A3E635] text-black hover:bg-[#93d62b]" : "pointer-events-none bg-gray-200 text-gray-500",
               )}
             >
-              <Plus className="size-4" strokeWidth={3} aria-hidden="true" />
+              <ShoppingBag className="size-4" strokeWidth={2.5} aria-hidden="true" />
             </Link>
             )}
           </div>
@@ -226,7 +226,7 @@ export function ProductCard({
               onClick={quick.increment}
               className={buttonStyles({ variant: "accent", size: compact ? "sm" : "md", className: "mt-4 w-full gap-2 sm:mt-5" })}
             >
-              <Plus className="size-4" strokeWidth={3} aria-hidden="true" />
+              <ShoppingBag className="size-4" strokeWidth={2.5} aria-hidden="true" />
               Add to cart
             </button>
           )

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button";
 import { formatGhs } from "@/lib/format";
 import { isAllowedImageUrl } from "@/lib/images";
+import { takeImageFile } from "@/lib/upload-limits";
 import { cn } from "@/lib/utils";
 
 import {
@@ -539,7 +540,7 @@ export function MenuForm({
                 name="image"
                 accept="image/jpeg,image/png,image/webp,image/avif"
                 onChange={(event) => {
-                  const file = event.target.files?.[0];
+                  const file = takeImageFile(event.target);
                   setSelectedFileName(file ? file.name : null);
                 }}
                 className="mt-2 block w-full text-xs text-muted file:mr-3 file:rounded-full file:border-0 file:bg-brand-green file:px-4 file:py-2 file:text-xs file:font-semibold file:text-brand-white"

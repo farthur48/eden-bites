@@ -9,6 +9,7 @@ import {
 } from "@/app/admin/(dashboard)/website/actions";
 import { buttonStyles } from "@/components/ui/button";
 import { SITE_CONTENT_LIMITS as L, type SiteContent } from "@/lib/site-content";
+import { takeImageFile } from "@/lib/upload-limits";
 
 const initialState: WebsiteFormState = { status: "idle" };
 
@@ -74,7 +75,7 @@ export function WebsiteForm({ content }: { content: SiteContent }) {
                   name="loginImage"
                   accept="image/jpeg,image/png,image/webp,image/avif"
                   onChange={(event) => {
-                    const file = event.target.files?.[0];
+                    const file = takeImageFile(event.target);
                     if (file) setLoginPreview(URL.createObjectURL(file));
                   }}
                   className="mt-2 block w-full text-xs text-muted file:mr-3 file:rounded-full file:border-0 file:bg-brand-green file:px-4 file:py-2 file:text-xs file:font-semibold file:text-brand-white"

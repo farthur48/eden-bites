@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, Check, Clock3, Minus, Plus, UtensilsCrossed } from "lucide-react";
 
@@ -23,15 +24,18 @@ export function MenuItemDetail({
   const [optionQty, setOptionQty] = useState<Record<string, number>>({});
   const [qty, setQty] = useState(1);
   const [specialInstructions, setSpecialInstructions] = useState("");
+  const router = useRouter();
   const [added, setAdded] = useState(false);
   const [limitNotice, setLimitNotice] = useState<string | null>(null);
   const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    // Adding to the cart goes straight to /cart, so load it ahead of time.
+    router.prefetch("/cart");
     return () => {
       if (addedTimer.current) clearTimeout(addedTimer.current);
     };
-  }, []);
+  }, [router]);
 
   const selectedOptionIds = useMemo(() => Object.values(selections).flat(), [selections]);
   const selectedOptions = useMemo(
@@ -82,13 +86,18 @@ export function MenuItemDetail({
       setLimitNotice(`Your cart already has the maximum of ${MAX_CART_QUANTITY} of this item.`);
       return;
     }
-    setLimitNotice(
-      addedCount < qty
-        ? `Only ${addedCount} more could be added. The limit is ${MAX_CART_QUANTITY} per item.`
-        : null,
-    );
     setAdded(true);
     setSpecialInstructions("");
+
+    if (addedCount < qty) {
+      // Only part fitted under the per-item limit: stay so the customer sees why.
+      setLimitNotice(`Only ${addedCount} more could be added. The limit is ${MAX_CART_QUANTITY} per item.`);
+    } else {
+      setLimitNotice(null);
+      router.push("/cart");
+      return;
+    }
+
     if (addedTimer.current) clearTimeout(addedTimer.current);
     addedTimer.current = setTimeout(() => setAdded(false), 1600);
   }

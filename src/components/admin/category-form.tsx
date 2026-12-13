@@ -11,6 +11,7 @@ import {
 } from "@/app/admin/(dashboard)/categories/actions";
 import { buttonStyles } from "@/components/ui/button";
 import { isAllowedImageUrl } from "@/lib/images";
+import { takeImageFile } from "@/lib/upload-limits";
 
 const initialState: CategoryFormState = { status: "idle" };
 
@@ -68,7 +69,7 @@ export function CategoryForm({
           accept="image/jpeg,image/png,image/webp,image/avif"
           className="sr-only"
           onChange={(event) => {
-            const file = event.target.files?.[0];
+            const file = takeImageFile(event.target);
             if (file) setPreview(URL.createObjectURL(file));
           }}
         />

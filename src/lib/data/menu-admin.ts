@@ -1,6 +1,7 @@
 import "server-only";
 
 import { hasPublicEnv } from "@/lib/env";
+import { MAX_IMAGE_BYTES, MAX_IMAGE_LABEL } from "@/lib/upload-limits";
 import { createClient } from "@/lib/supabase/server";
 import type {
   Product,
@@ -316,8 +317,8 @@ export async function uploadMenuImage(
     };
   }
 
-  if (file.size > 5 * 1024 * 1024) {
-    return { ok: false, message: "Images must be 5 MB or smaller." };
+  if (file.size > MAX_IMAGE_BYTES) {
+    return { ok: false, message: `Images must be ${MAX_IMAGE_LABEL} or smaller.` };
   }
 
   try {

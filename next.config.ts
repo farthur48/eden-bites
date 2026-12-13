@@ -4,6 +4,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   devIndicators: false,
+  experimental: {
+    serverActions: {
+      // Admin forms upload one image of up to 4 MB (src/lib/upload-limits.ts).
+      // The default 1 MB limit made larger photos crash the dashboard.
+      bodySizeLimit: "4.5mb",
+    },
+  },
   images: {
     dangerouslyAllowSVG: true,
     contentDispositionType: "attachment",

@@ -2,7 +2,7 @@ import "server-only";
 
 import nodemailer from "nodemailer";
 
-import { formatDateTime, formatOptionLabel, formatOrderStatus, formatPaymentMethod } from "@/lib/format";
+import { formatDateTime, formatPaymentMethod } from "@/lib/format";
 import type { OrderConfirmation } from "@/lib/orders/types";
 import { getEmailServerConfig, getSmsServerConfig, normalizePhone } from "@/lib/env.server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -178,14 +178,16 @@ export async function dispatchPendingNotifications(options?: {
   }
 
   const summary = { processed: 0, sent: 0, failed: 0, skipped: 0 };
-  for (const row of data as NotificationRow[]) {
-    if (row.channel === "dashboard") {
-      summary.skipped += 1;
-      continue;
-    }
+  const rows = (data as NotificationRow[]).filter((row) => {
+    if (row.channel === "dashboard") summary.skipped += 1;
+    return row.channel !== "dashboard";
+  });
+  // Send all at once: SMS and email are independent, and a slow email server
+  // should not hold up the texts.
+  const results = await Promise.allSettled(rows.map((row) => deliver(row)));
+  for (const result of results) {
     summary.processed += 1;
-    const result = await deliver(row);
-    summary[result] += 1;
+    summary[result.status === "fulfilled" ? result.value : "failed"] += 1;
   }
   return summary;
 }
@@ -353,48 +355,15 @@ function formatSmsMoney(pesewas: number): string {
 }
 
 function buildPayload(confirmation: OrderConfirmation, event: OrderEvent) {
-  const lines = confirmation.items.map((item) => {
-    const details: string[] = [];
-    if (item.options.length > 0) details.push(`Customizations: ${item.options.map((o) => `${o.groupName}: ${formatOptionLabel(o.optionName, o.quantity)}`).join(", ")}`);
-    if (item.specialInstructions) details.push(`Instructions: ${item.specialInstructions}`);
-    const suffix = details.length > 0 ? ` (${details.join("; ")})` : "";
-    return `${item.quantity} x ${item.productName}${suffix} - ${formatSmsMoney(item.lineTotalPesewas)}`;
-  });
-  const feeStatus =
-    confirmation.deliveryFeeStatus === "pending"
-      ? "Pending"
-      : confirmation.deliveryFeeStatus === "not_required"
-        ? "Not required"
-        : "Confirmed (" + formatSmsMoney(confirmation.deliveryFeePesewas ?? 0) + ")";
   const title =
     event === "order_placed" ? "Order placed" :
     event === "order_out_for_delivery" ? "Order out for delivery" : "Order delivered";
-  const statusText = formatOrderStatus(confirmation.status);
   const orderRef = confirmation.orderNumber || confirmation.reference;
-  const base = [
-    `Eden Bites: ${title}`,
-    `Order reference: ${orderRef}`,
-    confirmation.orderNumber ? `Internal reference: ${confirmation.reference}` : null,
-    `Status: ${statusText}`,
-    `Time: ${formatDateTime(confirmation.createdAt)}`,
-    `Customer name: ${confirmation.customerName}`,
-    `Customer phone: ${confirmation.phone}`,
-    confirmation.email ? `Customer email: ${confirmation.email}` : null,
-    `Fulfilment: ${confirmation.fulfilmentMethod}`,
-    confirmation.fulfilmentMethod === "delivery"
-      ? `Delivery address: ${[confirmation.address, confirmation.area].filter(Boolean).join(", ") || "N/A"}`
-      : null,
-    confirmation.directions ? `Additional directions: ${confirmation.directions}` : null,
-    confirmation.notes ? `Special instructions: ${confirmation.notes}` : null,
-    `Payment: ${formatPaymentMethod(confirmation.paymentMethod)} (${confirmation.paymentStatus})`,
-    "Ordered meals:",
-    ...lines.map((l) => "- " + l),
-    `Order subtotal: ${formatSmsMoney(confirmation.subtotalPesewas)}`,
-    `Delivery fee: ${feeStatus}`,
-    `Grand total: ${formatSmsMoney(confirmation.totalPesewas)}`,
-  ].filter(Boolean) as string[];
 
-  const businessMessage = base.join("\n");
+  // SMS leaves out the email (it rarely matters on a phone and costs a part);
+  // the email alert includes it.
+  const smsBusinessMessage = buildBusinessMessage(confirmation, event, { includeEmail: false });
+  const businessMessage = buildBusinessMessage(confirmation, event, { includeEmail: true });
   const customerMessage = buildCustomerMessage(confirmation, event);
   return {
     event,
@@ -404,13 +373,98 @@ function buildPayload(confirmation: OrderConfirmation, event: OrderEvent) {
     status: confirmation.status,
     customer: { name: confirmation.customerName, phone: confirmation.phone, email: confirmation.email },
     message: businessMessage,
-    sms_business: businessMessage,
+    sms_business: smsBusinessMessage,
     sms_customer: customerMessage,
     email_business: businessMessage,
     email_customer: customerMessage,
     subject_business: `${title} - ${orderRef}`,
     subject_customer: `${title} - ${orderRef}`,
   };
+}
+
+const BUSINESS_HEADINGS: Record<OrderEvent, string> = {
+  order_placed: "NEW ORDER",
+  order_out_for_delivery: "OUT FOR DELIVERY",
+  order_delivered: "DELIVERED",
+};
+
+/**
+ * The alert the business receives. Short sections with blank lines between
+ * them, one line per meal with its choices indented underneath, and plain
+ * ASCII only ("2x", not "2×"), because a single non-GSM character makes an SMS
+ * cost about twice as much.
+ */
+function buildBusinessMessage(
+  confirmation: OrderConfirmation,
+  event: OrderEvent,
+  { includeEmail }: { includeEmail: boolean },
+): string {
+  const orderRef = confirmation.orderNumber || confirmation.reference;
+  const isDelivery = confirmation.fulfilmentMethod === "delivery";
+  const sections: string[][] = [];
+
+  sections.push([
+    `Eden Bites - ${BUSINESS_HEADINGS[event] ?? "ORDER UPDATE"}`,
+    `Ref: ${orderRef}`,
+    formatDateTime(confirmation.createdAt),
+  ]);
+
+  sections.push(
+    [
+      "CUSTOMER",
+      confirmation.customerName,
+      confirmation.phone,
+      includeEmail && confirmation.email ? confirmation.email : null,
+    ].filter(Boolean) as string[],
+  );
+
+  sections.push(
+    isDelivery
+      ? ([
+          "DELIVERY",
+          [confirmation.address, confirmation.area].filter(Boolean).join(", ") || "No address given",
+          confirmation.directions ? `Directions: ${confirmation.directions}` : null,
+        ].filter(Boolean) as string[])
+      : ["PICKUP", "Customer will collect"],
+  );
+
+  const items = confirmation.items.flatMap((item) => {
+    const lines = [`${item.quantity}x ${item.productName} - ${formatSmsMoney(item.lineTotalPesewas)}`];
+    // One line per option group: "Add extras: Banku, 2x Sobolo".
+    const groups = new Map<string, string[]>();
+    for (const option of item.options) {
+      const label = option.quantity > 1 ? `${option.quantity}x ${option.optionName}` : option.optionName;
+      groups.set(option.groupName, [...(groups.get(option.groupName) ?? []), label]);
+    }
+    for (const [group, names] of groups) lines.push(`  ${group}: ${names.join(", ")}`);
+    if (item.specialInstructions) lines.push(`  Note: ${item.specialInstructions}`);
+    return lines;
+  });
+  sections.push([
+    "ORDER",
+    ...items,
+    confirmation.notes ? `Order note: ${confirmation.notes}` : null,
+  ].filter(Boolean) as string[]);
+
+  const totals: string[] = [];
+  const hasDiscount = confirmation.discountPesewas > 0;
+  const feeKnown = confirmation.deliveryFeeStatus === "confirmed";
+  if (hasDiscount || feeKnown) totals.push(`Subtotal: ${formatSmsMoney(confirmation.subtotalPesewas)}`);
+  if (hasDiscount) {
+    const code = confirmation.promoCode ? ` (${confirmation.promoCode})` : "";
+    totals.push(`Discount${code}: -${formatSmsMoney(confirmation.discountPesewas)}`);
+  }
+  if (feeKnown) totals.push(`Delivery: ${formatSmsMoney(confirmation.deliveryFeePesewas ?? 0)}`);
+  totals.push(
+    confirmation.deliveryFeeStatus === "pending"
+      ? `TOTAL: ${formatSmsMoney(confirmation.totalPesewas)} + delivery fee`
+      : `TOTAL: ${formatSmsMoney(confirmation.totalPesewas)}`,
+  );
+  const paid = confirmation.paymentStatus === "paid" ? " (paid)" : "";
+  totals.push(`Payment: ${formatPaymentMethod(confirmation.paymentMethod)}${paid}`);
+  sections.push(totals);
+
+  return sections.map((section) => section.join("\n")).join("\n\n");
 }
 
 function buildCustomerMessage(confirmation: OrderConfirmation, event: OrderEvent): string {

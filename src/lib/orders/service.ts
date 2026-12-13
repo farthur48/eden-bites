@@ -26,6 +26,7 @@ import type {
 import { getStoreAvailability } from "@/lib/store/availability";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dispatchPendingNotifications, enqueueOrderPlacedNotifications } from "@/lib/notifications/service";
+import { after } from "next/server";
 import type { Json, OrderItem } from "@/types/database";
 
 const MAX_ITEMS = 25;
@@ -389,11 +390,14 @@ async function triggerOrderNotifications(
   if (!isLiveOrderingEnabled() || confirmation.mode !== "live" || !orderId) return;
   try {
     await enqueueOrderPlacedNotifications({ orderId, confirmation });
-    // Attempt delivery once on create path (or for duplicate lookups to catch pending retries)
-    // without blocking the order result; failures remain tracked for retry endpoint/cron.
-    void dispatchPendingNotifications({ orderId, limit: 10 }).catch((error) => {
-      console.error("[notifications] dispatch_after_order_failed", { orderId, isDuplicate, error: String(error) });
-    });
+    // Send after the customer's response, without making them wait. after()
+    // keeps the server alive until sending finishes; a plain fire-and-forget
+    // promise gets frozen on Netlify mid-send (seen as "Connection timeout").
+    after(() =>
+      dispatchPendingNotifications({ orderId, limit: 10 }).catch((error) => {
+        console.error("[notifications] dispatch_after_order_failed", { orderId, isDuplicate, error: String(error) });
+      }),
+    );
   } catch (error) {
     console.error("[notifications] trigger_failed", { orderId, isDuplicate, error: String(error) });
   }

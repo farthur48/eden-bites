@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { requireAdmin } from "@/lib/auth";
 import { dispatchPendingNotifications, enqueueOrderStatusNotifications } from "@/lib/notifications/service";
+import { after } from "next/server";
 import { getOrderConfirmation } from "@/lib/orders/service";
 import { createClient } from "@/lib/supabase/server";
 import type { OrderStatus, PaymentStatus } from "@/types/database";
@@ -64,9 +65,11 @@ export async function updateOrderStatusAction(formData: FormData) {
             confirmation,
             event: status === "out_for_delivery" ? "order_out_for_delivery" : "order_delivered",
           });
-          void dispatchPendingNotifications({ orderId: id, limit: 10 }).catch((err) => {
-            console.error("[notifications] dispatch_after_status_failed", { orderId: id, status, error: String(err) });
-          });
+          after(() =>
+            dispatchPendingNotifications({ orderId: id, limit: 10 }).catch((err) => {
+              console.error("[notifications] dispatch_after_status_failed", { orderId: id, status, error: String(err) });
+            }),
+          );
         }
       }
     } catch (err) {
