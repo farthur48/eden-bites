@@ -3,6 +3,7 @@ import {
   mapsHref,
   phoneHref,
   smsHref,
+  snapchatHref,
   type ContactDetails,
 } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
@@ -63,6 +64,15 @@ export function ContactLinks({
       label: "Instagram",
       value: details.instagram,
       href: instagramHref(details.instagram),
+      external: true,
+    });
+  }
+
+  if (details.snapchat) {
+    items.push({
+      label: "Snapchat",
+      value: details.snapchat,
+      href: snapchatHref(details.snapchat),
       external: true,
     });
   }

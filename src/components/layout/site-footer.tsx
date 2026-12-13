@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Camera, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { ArrowRight, Camera, Ghost, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Container } from "@/components/layout/container";
@@ -10,6 +10,7 @@ import {
   mapsHref,
   phoneHref,
   smsHref,
+  snapchatHref,
 } from "@/lib/site-config";
 import { withBusinessName } from "@/lib/site-content";
 
@@ -30,6 +31,9 @@ export async function SiteFooter() {
   const socials = [
     contact.instagram
       ? { label: "Instagram", href: instagramHref(contact.instagram), icon: Camera }
+      : null,
+    contact.snapchat
+      ? { label: "Snapchat", href: snapchatHref(contact.snapchat), icon: Ghost }
       : null,
     contact.email
       ? { label: "Email", href: `mailto:${contact.email}`, icon: Mail }
@@ -135,7 +139,7 @@ export async function SiteFooter() {
                 </li>
               ) : null}
               {!contact.email && !contact.address && !contact.phone && !contact.sms ? (
-                <li className="text-xs text-brand-cream/45">
+                <li className="text-xs text-brand-cream/75">
                   Contact details will appear here once configured.
                 </li>
               ) : null}
@@ -166,7 +170,7 @@ export async function SiteFooter() {
         </div>
       </Container>
       <div className="border-t border-white/10">
-        <Container className="flex flex-col gap-2 py-5 text-xs text-brand-cream/50 sm:flex-row sm:items-center sm:justify-between">
+        <Container className="flex flex-col gap-2 py-5 text-xs text-brand-cream/75 sm:flex-row sm:items-center sm:justify-between">
           <p>&copy; {year} {businessName}. All rights reserved.</p>
           <p>{content.footerTagline}</p>
         </Container>

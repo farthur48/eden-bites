@@ -46,7 +46,7 @@ export function CustomerAuthForm({ nextPath }: { nextPath?: string }) {
           type="button"
           onClick={() => setMode("login")}
           className={cn(
-            "relative flex items-center justify-center gap-2 rounded-full py-3 text-sm font-bold",
+            "relative flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-3 text-[13px] font-bold min-[360px]:gap-2 min-[360px]:text-sm",
             mode === "login" ? "bg-[#14532D] text-white shadow-sm" : "font-semibold text-gray-700",
           )}
         >
@@ -58,7 +58,7 @@ export function CustomerAuthForm({ nextPath }: { nextPath?: string }) {
           type="button"
           onClick={() => setMode("signup")}
           className={cn(
-            "relative flex items-center justify-center gap-2 rounded-full py-3 text-sm font-bold",
+            "relative flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-3 text-[13px] font-bold min-[360px]:gap-2 min-[360px]:text-sm",
             mode === "signup" ? "bg-[#14532D] text-white shadow-sm" : "font-semibold text-gray-700",
           )}
         >

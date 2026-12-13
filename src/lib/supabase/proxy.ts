@@ -24,18 +24,23 @@ function redirectWithCookies(
   return redirectResponse;
 }
 
-export async function updateAdminSession(
+/**
+ * Runs on every page request. Refreshes the Supabase login session and saves
+ * the new tokens in cookies (pages themselves cannot write cookies), so
+ * customers stay signed in. On /admin pages it also guards admin access.
+ */
+export async function updateSession(
   request: NextRequest,
 ): Promise<NextResponse> {
   const pathname = request.nextUrl.pathname;
-
-  if (!isAdminPath(pathname)) {
-    return NextResponse.next({ request });
-  }
-
+  const adminPath = isAdminPath(pathname);
   const env = getPublicEnv();
 
   if (!env) {
+    if (!adminPath) {
+      return NextResponse.next({ request });
+    }
+
     if (pathname === ADMIN_LOGIN_PATH) {
       return NextResponse.next({ request });
     }
@@ -74,6 +79,10 @@ export async function updateAdminSession(
     data: { user: null as User | null },
     error: null,
   }));
+
+  if (!adminPath) {
+    return response;
+  }
 
   if (!user) {
     if (pathname === ADMIN_LOGIN_PATH) {

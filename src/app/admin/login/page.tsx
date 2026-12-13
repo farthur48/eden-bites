@@ -62,7 +62,7 @@ export default async function AdminLoginPage({
               A simple, secure space to keep Eden Bites running smoothly.
             </p>
           </div>
-          <p className="text-xs text-brand-cream/45">Authorized staff access only.</p>
+          <p className="text-xs text-brand-cream/75">Authorized staff access only.</p>
         </div>
       </section>
 

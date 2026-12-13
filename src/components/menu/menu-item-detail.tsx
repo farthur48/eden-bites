@@ -258,8 +258,8 @@ export function MenuItemDetail({
         </section>
 
         <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-6 border-t border-gray-100 bg-white/98 px-4 pb-3 pt-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:backdrop-blur-none">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-4 rounded-full bg-gray-100 px-3 py-2.5">
+          <div className="flex items-center gap-2 min-[360px]:gap-3">
+            <div className="flex shrink-0 items-center gap-3 rounded-full bg-gray-100 px-3 py-2.5 min-[360px]:gap-4">
               <button
                 type="button"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
@@ -285,7 +285,7 @@ export function MenuItemDetail({
               onClick={handleAdd}
               disabled={!isStoreOpen || !product.isAvailable || missingRequired}
               className={cn(
-                "flex min-h-11 flex-1 items-center justify-between gap-3 rounded-2xl px-5 py-2.5 font-semibold text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50",
+                "flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 whitespace-nowrap rounded-2xl px-4 py-2.5 text-sm font-semibold text-white min-[360px]:gap-3 min-[360px]:px-5 min-[360px]:text-base shadow-lg disabled:cursor-not-allowed disabled:opacity-50",
                 added ? "bg-[#15803D]" : "bg-[#14532D] hover:bg-[#113E24]",
               )}
               aria-live="polite"

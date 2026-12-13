@@ -46,16 +46,18 @@ export async function saveMenuProductAction(
     return { status: "error", message: optionGroups.message };
   }
 
-  if (optionGroups.groups.length === 0) {
-    return {
-      status: "error",
-      message: "Add at least one customization group so customers can order.",
-    };
-  }
+  // Meals with no option groups (e.g. a single banku or a sobolo) are fine:
+  // customers add them straight to the cart.
 
   let imageUrl = readText(formData.get("imageUrl"), 1000);
 
-  if (imageUrl && !/^https:\/\/([a-z0-9-]+\.)?supabase\.co\/storage\/v1\/object\/public\//i.test(imageUrl)) {
+  // Keep the current picture if it is an uploaded Supabase image or one of the
+  // site's own images (e.g. /menu/royal-pack.jpg). Anything else is dropped.
+  if (
+    imageUrl &&
+    !/^https:\/\/([a-z0-9-]+\.)?supabase\.co\/storage\/v1\/object\/public\//i.test(imageUrl) &&
+    !/^\/(menu|categories)\/[\w.-]+\.(jpe?g|png|webp|avif|svg)$/i.test(imageUrl)
+  ) {
     imageUrl = "";
   }
 
@@ -71,12 +73,7 @@ export async function saveMenuProductAction(
     imageUrl = upload.url;
   }
 
-  if (!imageUrl) {
-    return {
-      status: "error",
-      message: "Upload a meal image. URL links are not accepted.",
-    };
-  }
+  // No picture yet is allowed: the menu shows the Eden's Bite placeholder.
 
   const nameForSlug = readText(formData.get("slug"), 120) || name;
   const input: MenuProductInput = {

@@ -55,7 +55,8 @@ export async function saveSettingsAction(
     const supabase = await createClient();
     const promoDiscountPercent = Math.min(100, Math.max(0, Number(readText(formData.get("promoDiscountPercent"), 3) || "0") || 0));
     const promoCode = readText(formData.get("promoCode"), 40).toUpperCase() || null;
-    const { error } = await supabase.from("store_settings").upsert({
+    const snapchatUrl = readText(formData.get("snapchatUrl"), 240) || null;
+    const payload = {
       id: "main",
       store_name: storeName,
       is_open: formData.get("isOpen") === "on",
@@ -73,7 +74,22 @@ export async function saveSettingsAction(
       promo_enabled: formData.get("promoEnabled") === "on",
       promo_code: promoCode,
       promo_discount_percent: promoDiscountPercent,
-    });
+    };
+    let { error } = await supabase
+      .from("store_settings")
+      .upsert({ ...payload, snapchat_url: snapchatUrl });
+
+    // PGRST204 = column not in schema: migration 0012 has not been run yet.
+    // Save everything else so the rest of the settings still work.
+    if (error?.code === "PGRST204") {
+      if (snapchatUrl) {
+        return {
+          status: "error",
+          message: "Run migration 0012 in Supabase before adding a Snapchat username.",
+        };
+      }
+      ({ error } = await supabase.from("store_settings").upsert(payload));
+    }
 
     if (error) {
       return { status: "error", message: "Could not save the settings." };

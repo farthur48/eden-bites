@@ -98,7 +98,9 @@ export default async function AdminMenuPage({
                   </p>
                 </div>
                 <p className="mt-1 text-xs text-muted">
-                  {product.groups.length} customization {product.groups.length === 1 ? "group" : "groups"}
+                  {product.groups.length === 0
+                    ? "No options · quick add"
+                    : `${product.groups.length} customization ${product.groups.length === 1 ? "group" : "groups"}`}
                 </p>
                 <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border/70 pt-4">
                   <Link

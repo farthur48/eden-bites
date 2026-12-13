@@ -8,12 +8,12 @@ import type { MenuCategory } from "@/lib/menu/types";
 import { createClient } from "@/lib/supabase/server";
 import type { Category } from "@/types/database";
 
-/** Shown until migration 0009 has been run (same four categories as before). */
+/** Shown until the categories table exists (same categories as migrations 0011 and 0013). */
 export const FALLBACK_CATEGORIES: MenuCategory[] = [
-  { id: "rice", slug: "rice", name: "Rice", imageUrl: "/categories/rice.jpg" },
-  { id: "local-meals", slug: "local-meals", name: "Local Meals", imageUrl: "/categories/local-meals.jpg" },
-  { id: "chicken", slug: "chicken", name: "Chicken", imageUrl: "/categories/chicken.jpg" },
-  { id: "sides", slug: "sides", name: "Sides", imageUrl: "/categories/sides.jpg" },
+  { id: "specials", slug: "specials", name: "Specials", imageUrl: "/categories/specials.jpg" },
+  { id: "sides", slug: "sides", name: "Sides", imageUrl: "/categories/sides-kelewele.jpg" },
+  { id: "drinks", slug: "drinks", name: "Drinks", imageUrl: "/categories/drinks.svg" },
+  { id: "extras", slug: "extras", name: "Extras", imageUrl: "/categories/extras.jpg" },
 ];
 
 export type CategoryResult = {

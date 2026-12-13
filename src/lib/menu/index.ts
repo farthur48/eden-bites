@@ -34,9 +34,7 @@ export function canQuickAdd(product: MenuProduct): boolean {
 }
 
 export function getAvailableMenuProducts(): MenuProduct[] {
-  return menuProducts.filter(
-    (product) => product.isAvailable && product.optionGroups.length > 0,
-  );
+  return menuProducts.filter((product) => product.isAvailable);
 }
 
 export function getMenuProductById(id: string): MenuProduct | undefined {

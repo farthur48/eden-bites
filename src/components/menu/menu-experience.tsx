@@ -14,10 +14,10 @@ function matchesCategory(product: MenuProduct, category: string): boolean {
   const c = category.trim().toLowerCase();
   if (!c) return true;
   const hay = [product.name, product.tagline, product.description, ...(product.tags ?? [])].join(" ").toLowerCase();
-  if (c === "rice") return hay.includes("rice") || hay.includes("jollof") || hay.includes("waakye") || hay.includes("fried rice");
-  if (c === "local" || c === "local meals" || c === "local-meals") return hay.includes("banku") || hay.includes("fufu") || hay.includes("waakye") || hay.includes("kenkey") || hay.includes("local") || hay.includes("tilapia") || hay.includes("acheke") || hay.includes("atti");
-  if (c === "chicken") return hay.includes("chicken");
-  if (c === "sides") return hay.includes("side") || hay.includes("plantain") || hay.includes("fries") || hay.includes("salad") || hay.includes("sauce") || hay.includes("extra");
+  if (c === "specials") return product.categoryId === "specials" || (hay.includes("banku") && hay.includes("tilapia") && product.optionGroups.length > 0);
+  if (c === "sides") return product.categoryId === "sides" || ["kelewele", "salad", "avocado", "side"].some((w) => hay.includes(w));
+  if (c === "drinks") return product.categoryId === "drinks" || hay.includes("sobolo") || hay.includes("drink");
+  if (c === "extras") return product.categoryId === "extras" || hay.includes("extra");
   return hay.includes(c);
 }
 

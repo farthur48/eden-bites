@@ -80,7 +80,12 @@ export function SettingsForm({ settings }: { settings: StoreSettings | null }) {
                 name="instagramUrl"
                 defaultValue={settings?.instagram_url ?? ""}
                 placeholder="@edenbites"
-                className="sm:col-span-2"
+              />
+              <Field
+                label="Snapchat (username or link)"
+                name="snapchatUrl"
+                defaultValue={settings?.snapchat_url ?? ""}
+                placeholder="@simone_ewura197"
               />
             </div>
           </section>

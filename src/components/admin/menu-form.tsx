@@ -84,8 +84,10 @@ export function MenuForm({
   );
   const [imageUrl] = useState(product?.image_url ?? "");
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
+  // Existing meals keep exactly their groups, including none (e.g. a single
+  // banku that customers add straight to the cart).
   const [groups, setGroups] = useState<EditorGroup[]>(() =>
-    product && product.groups.length > 0
+    product
       ? product.groups.map((group) => ({
           id: group.id,
           name: group.name,
@@ -324,7 +326,9 @@ export function MenuForm({
                   Customization options
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-muted">
-                  Customers choose from these groups when adding the meal.
+                  Customers choose from these groups when adding the meal. Leave
+                  empty for simple items (e.g. a single banku) that go straight
+                  into the cart.
                 </p>
               </div>
               <button
@@ -520,21 +524,20 @@ export function MenuForm({
               ) : (
                 <div className="flex size-full items-center justify-center px-4 text-center text-xs text-brand-green/50">
                   {imageUrl
-                    ? "Use a Supabase storage URL or upload an image."
-                    : "No image selected"}
+                    ? "This image can't be shown. Upload a new one."
+                    : "No image yet. Customers see the Eden's Bite placeholder."}
                 </div>
               )}
             </div>
 
             <label className="mt-4 block">
               <span className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-green/60">
-                Upload image {product ? "(optional to replace)" : "(required)"}
+                Upload image {product?.image_url ? "(optional to replace)" : "(recommended)"}
               </span>
               <input
                 type="file"
                 name="image"
                 accept="image/jpeg,image/png,image/webp,image/avif"
-                required={!product}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   setSelectedFileName(file ? file.name : null);

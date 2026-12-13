@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Glass of sobolo">
+  <rect width="240" height="240" fill="#F6EDE4"/>
+  <circle cx="120" cy="124" r="92" fill="#EBDCCB"/>
+  <!-- straw -->
+  <path d="M138 30 L128 92" stroke="#A3E635" stroke-width="9" stroke-linecap="round"/>
+  <!-- glass -->
+  <path d="M74 70 H166 L154 196 Q153 206 143 206 H97 Q87 206 86 196 Z" fill="#FFFFFF" fill-opacity="0.75" stroke="#14532D" stroke-width="5" stroke-linejoin="round"/>
+  <!-- sobolo -->
+  <path d="M80 96 H160 L152 192 Q151 199 144 199 H96 Q89 199 88 192 Z" fill="#7A1730"/>
+  <path d="M80 96 H160 L159 108 Q120 116 81 108 Z" fill="#9C2340"/>
+  <!-- ice -->
+  <rect x="96" y="112" width="22" height="22" rx="5" fill="#FFFFFF" fill-opacity="0.45" transform="rotate(-12 107 123)"/>
+  <rect x="124" y="126" width="20" height="20" rx="5" fill="#FFFFFF" fill-opacity="0.35" transform="rotate(10 134 136)"/>
+  <!-- shine -->
+  <path d="M92 116 L98 184" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="5" stroke-linecap="round"/>
+  <!-- leaf garnish -->
+  <path d="M150 74 Q172 50 190 62 Q176 86 150 74 Z" fill="#4C9A2A"/>
+</svg>

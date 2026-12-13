@@ -218,6 +218,7 @@ export type Database = {
           contact_email: string | null;
           contact_address: string | null;
           instagram_url: string | null;
+          snapchat_url: string | null;
           pickup_instructions: string | null;
           notify_dashboard: boolean;
           notify_whatsapp: boolean;
@@ -238,6 +239,7 @@ export type Database = {
           contact_email?: string | null;
           contact_address?: string | null;
           instagram_url?: string | null;
+          snapchat_url?: string | null;
           pickup_instructions?: string | null;
           notify_dashboard?: boolean;
           notify_whatsapp?: boolean;
@@ -258,6 +260,7 @@ export type Database = {
           contact_email?: string | null;
           contact_address?: string | null;
           instagram_url?: string | null;
+          snapchat_url?: string | null;
           pickup_instructions?: string | null;
           notify_dashboard?: boolean;
           notify_whatsapp?: boolean;

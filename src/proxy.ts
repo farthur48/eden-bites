@@ -1,11 +1,14 @@
 import type { NextRequest } from "next/server";
 
-import { updateAdminSession } from "@/lib/supabase/proxy";
+import { updateSession } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
-  return updateAdminSession(request);
+  return updateSession(request);
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  // Every page and server action, but not static files, images or the health check.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|api/health|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico)$).*)",
+  ],
 };

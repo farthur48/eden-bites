@@ -45,9 +45,9 @@ export function BrandLogo({
         <Image
           src={logoSrc}
           alt={name}
-          width={549}
-          height={549}
-          priority={priority}
+          width={128}
+          height={128}
+          preload={priority}
           className={cn(
             "w-auto object-contain",
             compact ? "h-10" : "h-16",

@@ -70,9 +70,9 @@ export default async function AdminCategoriesPage({
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
           <p className="font-semibold">One-time setup needed</p>
           <p className="mt-1">
-            Run <code className="rounded bg-white/70 px-1">supabase/migrations/0009_categories_and_site_content.sql</code> in
-            the Supabase SQL editor. Your current categories (Rice, Local Meals, Chicken, Sides) will be copied in
-            automatically and become editable here.
+            Run <code className="rounded bg-white/70 px-1">supabase/migrations/0009_categories_and_site_content.sql</code>{" "}
+            and then <code className="rounded bg-white/70 px-1">0011_eden_specials_menu.sql</code> in the Supabase SQL
+            editor. The Specials and Extras categories will be added automatically and become editable here.
           </p>
         </div>
       ) : result.status === "error" ? (

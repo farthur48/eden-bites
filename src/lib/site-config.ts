@@ -4,6 +4,7 @@
   email: string | null;
   address: string | null;
   instagram: string | null;
+  snapchat: string | null;
   hasAny: boolean;
 };
 
@@ -17,6 +18,7 @@ const sms = clean(process.env.NEXT_PUBLIC_CONTACT_SMS) ?? clean(process.env.NEXT
 const email = clean(process.env.NEXT_PUBLIC_CONTACT_EMAIL);
 const address = clean(process.env.NEXT_PUBLIC_CONTACT_ADDRESS);
 const instagram = clean(process.env.NEXT_PUBLIC_CONTACT_INSTAGRAM);
+const snapchat = clean(process.env.NEXT_PUBLIC_CONTACT_SNAPCHAT);
 
 export const contactDetails: ContactDetails = {
   phone,
@@ -24,7 +26,8 @@ export const contactDetails: ContactDetails = {
   email,
   address,
   instagram,
-  hasAny: Boolean(phone || sms || email || address || instagram),
+  snapchat,
+  hasAny: Boolean(phone || sms || email || address || instagram || snapchat),
 };
 
 export function phoneHref(value: string): string {
@@ -48,6 +51,15 @@ export function instagramHref(value: string): string {
   }
 
   return `https://instagram.com/${value.replace(/^@/, "")}`;
+}
+
+/** Accepts a username (with or without @) or a full Snapchat link. */
+export function snapchatHref(value: string): string {
+  if (/^https?:\/\//i.test(value)) {
+    return value;
+  }
+
+  return `https://www.snapchat.com/add/${encodeURIComponent(value.trim().replace(/^@/, ""))}`;
 }
 
 export function mapsHref(value: string): string {

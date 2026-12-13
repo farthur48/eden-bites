@@ -45,6 +45,7 @@ export function contactDetailsFromSettings(
   const address = clean(settings?.contact_address) ?? contactDetails.address;
   const instagram =
     clean(settings?.instagram_url) ?? contactDetails.instagram;
+  const snapchat = clean(settings?.snapchat_url) ?? contactDetails.snapchat;
 
   return {
     phone,
@@ -52,7 +53,8 @@ export function contactDetailsFromSettings(
     email,
     address,
     instagram,
-    hasAny: Boolean(phone || sms || email || address || instagram),
+    snapchat,
+    hasAny: Boolean(phone || sms || email || address || instagram || snapchat),
   };
 }
 

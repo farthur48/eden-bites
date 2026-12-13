@@ -15,10 +15,10 @@ import { cn } from "@/lib/utils";
 function matchesCategoryByKeyword(product: MenuProduct, category: MenuCategory): boolean {
   const c = category.slug;
   const hay = [product.name, product.tagline, product.description, ...(product.tags ?? [])].join(" ").toLowerCase();
-  if (c === "rice") return hay.includes("rice") || hay.includes("jollof");
-  if (c === "local-meals") return ["banku", "fufu", "waakye", "kenkey", "tilapia", "acheke", "atti", "local"].some((w) => hay.includes(w));
-  if (c === "chicken") return hay.includes("chicken") || hay.includes("wing");
-  if (c === "sides") return ["side", "plantain", "fries", "salad"].some((w) => hay.includes(w));
+  if (c === "specials") return product.optionGroups.length > 0 && hay.includes("banku") && hay.includes("tilapia");
+  if (c === "sides") return ["kelewele", "salad", "avocado", "side"].some((w) => hay.includes(w));
+  if (c === "drinks") return ["sobolo", "drink"].some((w) => hay.includes(w));
+  if (c === "extras") return hay.includes("extra");
   return hay.includes(category.name.toLowerCase());
 }
 
