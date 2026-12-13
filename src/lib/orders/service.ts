@@ -46,6 +46,8 @@ export type CreateOrderInput = {
   notes: string | null;
   promoCode?: string | null;
   idempotencyKey?: string | null;
+  /** Logged-in customer placing the order (from the server session only). */
+  userId?: string | null;
   items: CheckoutRequestItem[];
 };
 
@@ -185,6 +187,8 @@ async function persistOrder(
     if (!error && data) {
       const rpc = data as { ok?: boolean; duplicate?: boolean; order?: Record<string, unknown> };
       if (rpc.ok && rpc.order) {
+        // create_order_atomic does not know about accounts; attach it here.
+        if (!rpc.duplicate) await linkOrderToCustomer(supabase, String(rpc.order.id ?? ""), input.userId);
         const confirmation = await getOrderConfirmation(String(rpc.order.reference));
         if (confirmation) {
           await triggerOrderNotifications(String(rpc.order.id ?? ""), confirmation, rpc.duplicate === true);
@@ -227,6 +231,22 @@ async function persistOrder(
   };
 }
 
+/** Records which account placed an order, so it shows in that customer's My Orders. */
+async function linkOrderToCustomer(
+  supabase: ReturnType<typeof createAdminClient>,
+  orderId: string,
+  userId: string | null | undefined,
+): Promise<void> {
+  if (!orderId || !userId) return;
+  const { error } = await supabase
+    .from("orders")
+    .update({ user_id: userId } as never)
+    .eq("id", orderId)
+    .is("user_id", null);
+  // Not fatal: the order is saved either way, it just won't be in the history.
+  if (error) console.error("[orders] link_customer_failed", { orderId, error: error.message });
+}
+
 async function persistOrderLegacy(
   input: CreateOrderInput,
   priced: { items: PricedOrderItem[]; subtotal: number },
@@ -255,6 +275,7 @@ async function persistOrderLegacy(
       delivery_fee_pesewas: 0,
       delivery_fee_status: deliveryFeeStatus,
       total_pesewas: discountedSubtotal,
+      user_id: input.userId ?? null,
     } as never)
     .select("*")
     .single();

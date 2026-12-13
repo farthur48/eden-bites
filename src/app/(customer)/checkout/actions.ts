@@ -1,5 +1,6 @@
 "use server";
 
+import { getCurrentUser } from "@/lib/auth";
 import { MAX_OPTION_QUANTITY } from "@/lib/menu";
 import { createOrder } from "@/lib/orders/service";
 import type {
@@ -111,6 +112,10 @@ export async function placeOrderAction(
   }
 
   const promoCode = readField(formData, "promoCode", 40);
+  // Taken from the login session, never from the form, so an order can only
+  // ever be attached to the account that placed it.
+  const user = await getCurrentUser();
+
   const result = await createOrder({
     customerName,
     phone,
@@ -123,6 +128,7 @@ export async function placeOrderAction(
     notes: notes || null,
     promoCode: promoCode || null,
     idempotencyKey: idempotencyKey || null,
+    userId: user?.id ?? null,
     items: cartResult.items,
   });
 

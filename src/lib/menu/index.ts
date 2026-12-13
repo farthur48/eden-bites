@@ -26,11 +26,14 @@ export function clampOptionQuantity(value: unknown): number {
   return Math.min(MAX_OPTION_QUANTITY, Math.max(1, number));
 }
 
-/** Products that can go straight into the cart from a menu card, with no choices to make. */
+/**
+ * Products that go straight into the cart from a menu card (with a − 1 +
+ * counter): only simple items with no options at all, like a banku or a
+ * sobolo. Anything with options, even optional extras, opens the meal page so
+ * customers see the extras and the note box.
+ */
 export function canQuickAdd(product: MenuProduct): boolean {
-  return product.optionGroups.every(
-    (group) => group.selection === "multiple" && !group.required && group.minSelections === 0,
-  );
+  return product.optionGroups.length === 0;
 }
 
 export function getAvailableMenuProducts(): MenuProduct[] {
