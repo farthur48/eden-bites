@@ -4,8 +4,10 @@
 
 [build.environment]
   NODE_VERSION = "22"
-  # SASUSYNC_BASE_URL is the public SMS API endpoint (not a secret)
-  SECRETS_SCAN_OMIT_KEYS = "SASUSYNC_BASE_URL"
+  # These are non-secret values (public API endpoint, sender name, business
+  # contact phone/email) that legitimately appear in source and docs.
+  # Real secrets (API keys, passwords, service role keys) remain scanned.
+  SECRETS_SCAN_OMIT_KEYS = "SASUSYNC_BASE_URL,SMS_BUSINESS_TO,SMS_SENDER_ID,EMAIL_BUSINESS_TO,EMAIL_FROM,GMAIL_USER,NEXT_PUBLIC_SUPABASE_URL,SMS_NOTIFICATIONS_ENABLED,EMAIL_NOTIFICATIONS_ENABLED"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
